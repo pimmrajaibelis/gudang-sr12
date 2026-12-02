@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum NotificationType {
+  NEW_ORDER
+  ORDER_CANCELLED_STOCK_RESTORED
+  LOW_STOCK
+  SYNC_FAILED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id              String                   @id @default(cuid())
+  email           String                   @unique
+  name            String?
+  active          Boolean                  @default(true)
+  createdAt       DateTime                 @default(now())
+  settings        NotificationSettings?
+  subscriptions   PushSubscription[]
+  notifications   Notification[]
+}
+
+model NotificationSettings {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  newOrder             Boolean  @default(true)
+  orderCancelled       Boolean  @default(true)
+  lowStock             Boolean  @default(true)
+  lowStockThreshold    Int      @default(15)
+  syncFailed           Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id          String   @id @default(cuid())
+  userId      String
+  endpoint    String   @db.VarChar(191)
+  p256dh      String   @db.VarChar(255)
+  auth        String   @db.VarChar(255)
+  userAgent   String?  @db.VarChar(500)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint], name: "user_endpoint_unique")
+  @@index([userId])
+}
+
+model Notification {
+  id          String             @id @default(cuid())
+  userId      String
+  dedupeKey   String             @unique @db.VarChar(191)
+  type        NotificationType
+  title       String             @db.VarChar(160)
+  body        String             @db.VarChar(500)
+  url         String             @default("/dashboard")
+  status      NotificationStatus @default(PENDING)
+  attempts    Int                @default(0)
+  sentAt      DateTime?
+  lastError   String?            @db.VarChar(1000)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model StockItem {
+  id             String   @id @default(cuid())
+  sku            String   @unique
+  name           String
+  physicalQty    Int      @default(0)
+  reservedQty    Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  channel         String   @default("SHOPEE")
+  externalOrderId String   @unique
+  status          String
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+}
+
+model SyncJob {
+  id          String   @id @default(cuid())
+  dedupeKey   String   @unique @db.VarChar(191)
+  kind        String
+  payload     Json
+  attempts    Int      @default(0)
+  availableAt DateTime @default(now())
+  lockedAt    DateTime?
+  completedAt DateTime?
+  lastError   String?  @db.VarChar(1000)
+  createdAt   DateTime @default(now())
+
+  @@index([completedAt, availableAt])
+}
+
+
+model InventoryProduct {
+  id        String   @id @default(cuid())
+  sku       String   @unique @db.VarChar(100)
+  name      String   @db.VarChar(255)
+  category  String   @default("Umum") @db.VarChar(100)
+  stock     Int      @default(0)
+  reserved  Int      @default(0)
+  price     Int      @default(0)
+  location  String   @default("Gudang utama") @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([updatedAt])
+  @@map("inventory_products")
+}

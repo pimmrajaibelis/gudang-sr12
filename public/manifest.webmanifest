@@ -1,0 +1,10 @@
+{
+  "name": "GudangSync",
+  "short_name": "GudangSync",
+  "description": "Manajemen stok gudang terintegrasi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#172554",
+  "icons": []
+}
