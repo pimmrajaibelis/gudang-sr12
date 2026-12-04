@@ -113,21 +113,3 @@ model SyncJob {
 
   @@index([completedAt, availableAt])
 }
-
-
-model InventoryProduct {
-  id        String   @id @default(cuid())
-  sku       String   @unique @db.VarChar(100)
-  name      String   @db.VarChar(255)
-  category  String   @default("Umum") @db.VarChar(100)
-  stock     Int      @default(0)
-  reserved  Int      @default(0)
-  price     Int      @default(0)
-  location  String   @default("Gudang utama") @db.VarChar(255)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([name])
-  @@index([updatedAt])
-  @@map("inventory_products")
-}
