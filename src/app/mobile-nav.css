@@ -1,0 +1,65 @@
+/* ===== Mobile (<=760px): nav geser samping + search bubble di pojok kanan atas ===== */
+.m-search-btn,.m-search-panel{display:none}
+
+@keyframes mnFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mnNavIn{from{opacity:0;transform:translateX(22px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes mnPop{0%{opacity:0;transform:scale(.5) rotate(-40deg)}70%{transform:scale(1.1) rotate(6deg)}100%{opacity:1;transform:none}}
+@keyframes mnBubble{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+
+@media(max-width:760px){
+  /* Sidebar jadi satu bubble: semua (search + hasil + nav) tetap di dalamnya */
+  .sidebar{width:auto;margin:10px 10px 0;padding:12px 14px 12px;border:0;border-radius:30px;overflow:hidden;box-shadow:var(--shadow);animation:mnBubble .5s cubic-bezier(.22,1,.36,1) backwards}
+  .brand{position:relative;display:flex;align-items:center;padding:0 2px 12px}
+
+  /* Tombol search: paling atas, paling kanan */
+  .m-search-btn{display:grid;place-items:center;position:relative;flex:none;margin-left:auto;width:42px;height:42px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:var(--surface-soft);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:mnPop .6s .2s cubic-bezier(.3,1.4,.5,1) backwards;transition:background .25s,border-color .25s,box-shadow .25s,transform .22s cubic-bezier(.3,1.4,.5,1)}
+  .m-search-btn:active{transform:scale(.86)}
+  .m-search-btn.is-open{background:var(--mint);border-color:transparent;box-shadow:0 6px 16px rgba(90,70,40,.16)}
+  .ms-ico{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .2s ease,transform .35s cubic-bezier(.3,1.4,.5,1)}
+  .ms-close{opacity:0;transform:rotate(-90deg) scale(.4)}
+  .m-search-btn.is-open .ms-search{opacity:0;transform:rotate(90deg) scale(.4)}
+  .m-search-btn.is-open .ms-close{opacity:1;transform:none}
+
+  /* Panel search: melebar halus (grid 0fr -> 1fr) */
+  .m-search-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1),opacity .28s ease}
+  .m-search-panel.open{grid-template-rows:1fr;opacity:1}
+  .m-search-inner{min-height:0;overflow:hidden;padding:5px 6px 0}
+  .m-search-field{position:relative;display:flex;align-items:center;margin:0 0 12px;border-radius:999px;background:var(--surface-soft);border:1.5px solid var(--line);transform:translateY(-6px) scale(.98);transition:border-color .2s,box-shadow .25s,background .2s,transform .4s cubic-bezier(.22,1,.36,1)}
+  .m-search-panel.open .m-search-field{transform:none}
+  .m-search-field:focus-within{border-color:var(--blue);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent)}
+  .m-search-lead{position:absolute;left:14px;display:grid;color:var(--muted);pointer-events:none;transition:color .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+  .m-search-field:focus-within .m-search-lead{color:var(--blue);transform:scale(1.12) rotate(-8deg)}
+  .m-search-field input{flex:1;min-width:0;width:100%;height:44px;padding:0 44px 0 44px;border:0!important;outline:0;box-shadow:none!important;background:transparent!important;color:var(--ink);font:inherit;font-size:16px;font-weight:600;border-radius:999px!important}
+  .m-search-clear{position:absolute;right:8px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--hover);color:var(--muted);cursor:pointer;animation:mnPop .3s cubic-bezier(.3,1.4,.5,1) backwards}
+  .m-search-clear:active{transform:scale(.85)}
+
+  /* Hasil: lapisan paling depan, tetap di dalam bubble, tidak tembus */
+  .sidebar{position:relative}
+  .m-results-anchor{position:relative;height:0;z-index:60}
+  .m-results{position:absolute;top:-4px;left:6px;right:6px;display:grid;gap:4px;padding:6px;max-height:340px;overflow-y:auto;overscroll-behavior:contain;border-radius:22px;background:var(--surface-soft);border:1px solid var(--line);box-shadow:0 14px 30px rgba(90,70,40,.22);animation:mnFadeUp .28s ease backwards}
+  .m-results .gresult{background:var(--surface-soft);animation:mnFadeUp .34s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*45ms);-webkit-tap-highlight-color:transparent}
+  .m-results .gresult:hover{transform:none}
+  .m-results .gresult:active{background:var(--mint);transform:scale(.98)}
+  /* Bubble otomatis cukup tinggi supaya hasil tidak terpotong */
+  .sidebar{transition:min-height .35s cubic-bezier(.22,1,.36,1)}
+  .sidebar.has-results{min-height:calc(150px + min(var(--rows,2)*57px + 14px,340px) + 20px)}
+  /* Isi bubble di belakang hasil diredupkan supaya teks tidak terlihat dobel */
+  .sidebar>nav,.sidebar>.workspace-label,.sidebar>.sf-wrap,.sidebar>.sidebar-bottom,.sidebar>.sidebar-foot{transition:opacity .3s ease,filter .3s ease}
+  .sidebar.has-results>nav,.sidebar.has-results>.workspace-label,.sidebar.has-results>.sf-wrap,.sidebar.has-results>.sidebar-bottom,.sidebar.has-results>.sidebar-foot{opacity:.12;filter:blur(1.5px);pointer-events:none}
+
+  /* Search lama di topbar disembunyikan */
+  .topbar .gs-desktop{display:none}
+
+  /* Nav: satu baris, geser samping, fade di sisi yang masih ada isinya */
+  .sidebar nav{position:relative;display:flex;flex-wrap:nowrap;gap:6px;margin:0 -14px;padding:2px 14px 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  .sidebar nav::-webkit-scrollbar{display:none}
+  .sidebar nav[data-edge="start"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .sidebar nav[data-edge="end"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+  .sidebar nav[data-edge="mid"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+  .sidebar .nav-item,
+  .sidebar .nav-item[data-view="finance"]{flex:0 0 auto;width:auto;min-width:0;grid-column:auto;grid-row:auto;justify-content:flex-start;padding:10px 15px;font-size:12px;white-space:nowrap;scroll-snap-align:center;-webkit-tap-highlight-color:transparent;animation:mnNavIn .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--n,0)*60ms + 150ms);transition:background .3s,color .3s,box-shadow .3s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+  .sidebar .nav-item:hover{transform:none}
+  .sidebar .nav-item:active{transform:scale(.93)}
+  .sidebar .nav-item.active{box-shadow:0 6px 14px rgba(90,70,40,.14);transform:translateY(-1px)}
+  .sidebar .nav-item .nav-icon{display:inline-block;width:auto;font-size:14px}
+}

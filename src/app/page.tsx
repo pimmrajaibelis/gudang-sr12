@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import Mascot, { SkinContext, SKINS } from "../components/Mascot";
 import ProfileAvatar, { AVATARS } from "../components/MascotAvatar";
 import { MotionConfig } from "framer-motion";
@@ -63,6 +63,9 @@ export default function Home() {
   const [gq, setGq] = useState("");
   const [gOpen, setGOpen] = useState(false);
   const gRef = useRef<HTMLInputElement>(null);
+  const gRefM = useRef<HTMLInputElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [mSearch, setMSearch] = useState(false);
   const swatchColors = ["#f6c9a8", "#cfe8dc", "#cfe0ee", "#f3d98b", "#e9b8c6"];
   const initialsOf = (n: string) => (n.trim() || "GS").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   useEffect(() => { try {
@@ -81,9 +84,24 @@ export default function Home() {
   };
   const resetProfile = () => { try { localStorage.removeItem("gudangsync-profile-v1"); } catch {} setProfile(DEFAULT_PROFILE); setProfileDraft(DEFAULT_PROFILE); setToast("Data profil di perangkat ini dihapus."); };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) { e.preventDefault(); gRef.current?.focus(); } };
+    const onKey = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) { e.preventDefault(); if (window.matchMedia("(max-width:760px)").matches) setMSearch(true); else gRef.current?.focus(); } };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, []);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const edge = () => { const max = nav.scrollWidth - nav.clientWidth; nav.dataset.edge = max <= 2 ? "none" : nav.scrollLeft <= 2 ? "start" : nav.scrollLeft >= max - 2 ? "end" : "mid"; };
+    edge();
+    nav.addEventListener("scroll", edge, { passive: true });
+    window.addEventListener("resize", edge);
+    return () => { nav.removeEventListener("scroll", edge); window.removeEventListener("resize", edge); };
+  }, [me]);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || !window.matchMedia("(max-width:760px)").matches) return;
+    const el = nav.querySelector<HTMLElement>(".nav-item.active");
+    if (el) nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [view, me]);
   const gResults = gq.trim() ? products.filter((p) => [p.name, p.sku, p.category].join(" ").toLowerCase().includes(gq.trim().toLowerCase())).slice(0, 6) : [];
   const openProfile = () => { setProfileDraft(profile); setProfileModal(true); };
   const saveProfile = () => { const np = { ...profileDraft, name: profileDraft.name.trim(), role: roleLabel }; setProfile(np); try { localStorage.setItem("gudangsync-profile-v1", JSON.stringify(np)); } catch {} setProfileModal(false); setToast("Profil diperbarui."); };
@@ -308,19 +326,41 @@ export default function Home() {
 
   const navItems = ([{ id: "dashboard", label: "Ringkasan", icon: "▦" }, { id: "products", label: "Produk & Stok", icon: "▤" }, { id: "outgoing", label: "Keluarkan Barang", icon: "↗" }, { id: "finance", label: "Keuangan", icon: "¤" }, { id: "sync", label: "Sinkronisasi", icon: "⇄" }, { id: "settings", label: "Pengaturan", icon: "⚙" }, { id: "users", label: "Pengguna", icon: "☺" }] as { id: View; label: string; icon: string }[]).filter((item) => canView(role, item.id));
 
+  const goTop = () => { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {} };
+  const afterSearch = () => { setGq(""); setGOpen(false); setMSearch(false); gRef.current?.blur(); gRefM.current?.blur(); };
+  const pickProduct = (p: Product) => { setQuery(p.sku); setFilter("all"); setView("products"); afterSearch(); goTop(); };
+  const submitSearch = () => { const q = gq.trim(); if (!q) return; setQuery(q); setFilter("all"); setView("products"); afterSearch(); goTop(); };
+  const toggleMSearch = () => {
+    if (mSearch) { setMSearch(false); setGq(""); gRefM.current?.blur(); return; }
+    setMSearch(true); setGq("");
+    gRefM.current?.focus({ preventScroll: true });
+  };
+  const resultItems = () => gResults.length
+    ? gResults.map((p, i) => <button type="button" key={p.id} className="gresult" style={{ "--i": i } as CSSProperties} onClick={() => pickProduct(p)}><span className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</span><span className="gtext"><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></span><em>{fmt(p.stock - p.reserved)} unit</em></button>)
+    : <div className="gempty"><Mascot pose="empty" size={64} /><span>Tidak ada hasil untuk “{gq}”.</span></div>;
+  const searchIcon = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>;
+  const closeIcon = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
+  const desktopSearch = (
+    <div className="gsearch gs-desktop"><span aria-hidden="true">⌕</span><input ref={gRef} value={gq} onChange={(e) => { setGq(e.target.value); setGOpen(true); }} onFocus={() => setGOpen(true)} onBlur={() => setGOpen(false)} onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); if (e.key === "Escape") afterSearch(); }} placeholder="Cari produk atau SKU…  ( / )" aria-label="Cari produk" />{gOpen && gq.trim() && <div className="gresults" onMouseDown={(e) => e.preventDefault()}>{resultItems()}</div>}</div>
+  );
+
   if (!me) return <main className="boot-screen"><Mascot pose="carry" size={120} /><span>Memuat…</span></main>;
 
   return <MotionConfig reducedMotion={prefs.anim ? "user" : "always"}><SkinContext.Provider value={prefs.skin}><main className="app-shell" data-theme={theme}>
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Mascot pose="wave" size={36} /></div><div><strong>Gudang SR12</strong><span>RUANG KERJA STOK</span></div></div>
+    <aside className={`sidebar ${mSearch && gq.trim() ? "has-results" : ""}`} style={{ "--rows": gResults.length || 2 } as CSSProperties}>
+      <div className="brand"><div className="brand-mark"><Mascot pose="wave" size={36} /></div><div><strong>Gudang SR12</strong><span>RUANG KERJA STOK</span></div><button type="button" className={`m-search-btn ${mSearch ? "is-open" : ""}`} aria-label={mSearch ? "Tutup pencarian" : "Buka pencarian"} aria-expanded={mSearch} onClick={toggleMSearch}><span className="ms-ico ms-search">{searchIcon}</span><span className="ms-ico ms-close">{closeIcon}</span></button></div>
+      <div className={`m-search-panel ${mSearch ? "open" : ""}`} aria-hidden={!mSearch}><div className="m-search-inner">
+        <div className="m-search-field"><span className="m-search-lead">{searchIcon}</span><input ref={gRefM} value={gq} tabIndex={mSearch ? 0 : -1} enterKeyHint="search" autoComplete="off" onChange={(e) => setGq(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); if (e.key === "Escape") { setMSearch(false); setGq(""); gRefM.current?.blur(); } }} placeholder="Cari produk atau SKU…" aria-label="Cari produk" />{gq && <button type="button" className="m-search-clear" aria-label="Hapus pencarian" onMouseDown={(e) => e.preventDefault()} onClick={() => { setGq(""); gRefM.current?.focus({ preventScroll: true }); }}>{closeIcon}</button>}</div>
+      </div></div>
+      {mSearch && gq.trim() && <div className="m-results-anchor"><div className="m-results" role="listbox" onMouseDown={(e) => e.preventDefault()}>{resultItems()}</div></div>}
       <div className="workspace-label">MENU UTAMA</div>
-      <nav>{navItems.map((item) => <button key={item.id} data-view={item.id} className={`nav-item ${view === item.id ? "active" : ""}`} onClick={() => setView(item.id)}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "products" && <span className="nav-count">{products.length}</span>}</button>)}</nav>
+      <nav ref={navRef}>{navItems.map((item, idx) => <button key={item.id} style={{ "--n": idx } as CSSProperties} data-view={item.id} className={`nav-item ${view === item.id ? "active" : ""}`} onClick={() => setView(item.id)}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "products" && <span className="nav-count">{products.length}</span>}</button>)}</nav>
       <StreakFlame />
       <div className="sidebar-bottom"><div className="connection-dot"/><div><strong>Mode lokal aktif</strong><span>API Shopee belum terhubung</span></div></div>
       <div className="sidebar-foot">GudangSync <span>v1.0</span></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div><div className="gsearch"><span aria-hidden="true">⌕</span><input ref={gRef} value={gq} onChange={(e) => { setGq(e.target.value); setGOpen(true); }} onFocus={() => setGOpen(true)} onBlur={() => setTimeout(() => setGOpen(false), 150)} onKeyDown={(e) => { const el = e.target as HTMLInputElement; if (e.key === "Enter" && gq.trim()) { setQuery(gq.trim()); setFilter("all"); setView("products"); setGOpen(false); el.blur(); } if (e.key === "Escape") { setGq(""); setGOpen(false); el.blur(); } }} placeholder="Cari produk atau SKU…  ( / )" aria-label="Cari produk"/>{gOpen && gq.trim() && <div className="gresults">{gResults.length ? gResults.map((p) => <button key={p.id} className="gresult" onMouseDown={() => { setQuery(p.sku); setFilter("all"); setView("products"); setGq(""); setGOpen(false); }}><span className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</span><span className="gtext"><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></span><em>{fmt(p.stock - p.reserved)} unit</em></button>) : <div className="gempty"><Mascot pose="empty" size={64} /><span>Tidak ada hasil untuk “{gq}”.</span></div>}</div>}</div><div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || "Profil"} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button><button className="secondary-btn logout-btn" onClick={() => void logout()}>Keluar</button></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div>{desktopSearch}<div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || "Profil"} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button><button className="secondary-btn logout-btn" onClick={() => void logout()}>Keluar</button></div></header>
       {view === "dashboard" && <div className="vn-hang"><VineHang /></div>}
       <div className="content" key={view}>
         {view === "dashboard" && <>
