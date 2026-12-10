@@ -1,0 +1,18 @@
+/* ===== Rumput bergoyang tertiup angin ===== */
+@keyframes wg-sway{
+  0%,100%{transform:skewX(calc(var(--amp) * -.45)) scaleY(1)}
+  45%{transform:skewX(var(--amp)) scaleY(1.012)}
+  70%{transform:skewX(calc(var(--amp) * .35)) scaleY(1.004)}
+}
+.wg{--n:40;position:relative;width:100%;max-height:36vh;overflow:hidden;pointer-events:none;user-select:none;container-type:inline-size}
+.wg-s{--amp:calc(1.4deg + var(--r) * 1.3deg);position:absolute;top:0;bottom:0;left:calc(var(--i) * 100cqw / var(--n));width:calc(100cqw / var(--n) + 1px);overflow:hidden;transform-origin:50% 100%;will-change:transform;animation:wg-sway 5.4s ease-in-out infinite calc(var(--i) * -.17s)}
+.wg-s img{position:absolute;bottom:0;left:calc(var(--i) * -100cqw / var(--n));width:100cqw;height:100%;max-width:none;object-fit:cover;object-position:50% 100%;display:block;-webkit-user-drag:none}
+[data-theme="dark"] .wg img{filter:brightness(.62) saturate(.85)}
+
+/* Login: rumput di dasar halaman, kartu berdiri di atasnya */
+.lg-grass{position:fixed;left:0;right:0;bottom:0;z-index:0;max-height:34vh}
+/* Dashboard: penutup di bawah halaman */
+.dash-grass{margin-top:10px;max-height:30vh}
+
+@media(prefers-reduced-motion:reduce){.wg-s{animation:none}}
+html[data-calm="on"] .wg-s,[data-calm="on"] .wg-s{animation:none}

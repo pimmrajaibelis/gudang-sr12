@@ -1,0 +1,28 @@
+/* ===== Semak dan daun statis (warna mengikuti tema sage + krem + peach) ===== */
+.lf,.vn{--b1:#dcefe2;--b2:#bcdac8;--b3:#98bda4;--l1:#6f9b82;--l2:#527a62;--l3:#86ad94;--lt:#a9cdb6;--st:#527a62;--f1:#f6c9a8;--f2:#fff3dc;--f3:#f2b06b;--g:#6f9b82;
+  display:block;width:100%;height:15vw;min-height:92px;max-height:28vh;pointer-events:none;user-select:none}
+[data-theme="dark"] .lf,[data-theme="dark"] .vn{--b1:#2c4036;--b2:#355043;--b3:#41604f;--l1:#5f8a70;--l2:#4a7059;--l3:#6c9a7d;--lt:#52765f;--st:#4a7059;--f1:#c9987a;--f2:#d8cdb6;--f3:#c98e4f;--g:#41604f}
+.lf-b1{fill:var(--b1)}.lf-b2{fill:var(--b2)}.lf-b3{fill:var(--b3)}
+.lf-l1{fill:var(--l1)}.lf-l2{fill:var(--l2)}.lf-l3{fill:var(--l3)}.lf-lt{fill:var(--lt)}
+.lf-v{fill:none;stroke:#ffffff;stroke-opacity:.38;stroke-width:2;stroke-linecap:round}
+.lf-st{fill:none;stroke:var(--st);stroke-width:3.6;stroke-linecap:round}
+.lf-f1{fill:var(--f1)}.lf-f2{fill:var(--f2)}.lf-f3{fill:var(--f3)}.lf-g{fill:var(--g)}
+
+/* Login: di dasar halaman, kartu berdiri di atasnya */
+.lg-leaves{position:fixed;left:0;right:0;bottom:0;z-index:0}
+
+/* ===== Sulur menjuntai (pastel) ===== */
+.vn{--l1:#8fb59b;--l2:#74a187;--l3:#a9cdb6;--lt:#c4dfcd;--st:#7c9a82;display:block;width:100%;aspect-ratio:1600/260;max-height:260px;pointer-events:none;user-select:none}
+[data-theme="dark"] .vn{--l1:#4f765f;--l2:#41654f;--l3:#5d856d;--lt:#3d5e4b;--st:#4a6a56}
+.lf-tn{stroke-width:2.2}.lf-sw{stroke-width:4.4}
+/* Dashboard: menggantung dari tepi bawah header (tinggi 0, jadi tidak menggeser tata letak) */
+.vn-hang{position:relative;z-index:2;height:0;pointer-events:none}
+.vn-hang .vn{position:absolute;left:0;top:-2px}
+/* Login: menggantung dari tepi atas layar */
+.lg-vines{position:fixed;left:0;right:0;top:0;z-index:0;max-height:26vh}
+@media print{.vn-hang,.lg-vines{display:none}}
+
+/* SVG digambar setelah hidrasi: muncul halus agar tidak terlihat "pop" */
+@keyframes lf-in{from{opacity:0}to{opacity:1}}
+.lf,.vn{animation:lf-in .45s ease both}
+@media(prefers-reduced-motion:reduce){.lf,.vn{animation:none}}

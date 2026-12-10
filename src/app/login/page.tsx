@@ -1,6 +1,8 @@
 "use client";
 
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useEffect, useRef, useState } from "react";
+import LeafBorder from "../../components/LeafBorder";
+import VineHang from "../../components/VineHang";
 import Mascot, { DEFAULT_SKIN, SKINS, type Pose } from "../../components/Mascot";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
@@ -166,6 +168,8 @@ export default function LoginPage() {
 
   return (
     <main className="lg-page">
+      <VineHang className="lg-vines" />
+      <LeafBorder className="lg-leaves" />
       <button type="button" className="lg-theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Ganti tema">
         {theme === "light" ? Icon.moon : Icon.sun}
       </button>

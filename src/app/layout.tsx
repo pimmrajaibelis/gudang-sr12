@@ -4,6 +4,7 @@ import "./sr12-theme.css";
 import "./auth.css";
 import "./streak.css";
 import "./mascot.css";
+import "./leaves.css";
 
 export const metadata: Metadata = {
   title: "Sistem Gudang SR12",

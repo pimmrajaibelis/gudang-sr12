@@ -136,3 +136,9 @@ Lima karakter (Jas, Ninja, Paket, Pemancing, Petani) menggantikan maskot lama. D
 - Klik: Jas mengangguk + 👍, Ninja menghilang dalam asap + shuriken, Paket melompat + kardus beterbangan, Pemancing mengayun pancing + ikan melompat, Petani menghentak tanah + sayuran muncrat.
 - Tangan: lengan/properti dipisah jadi lapisan sendiri (`public/mascots/<id>-<lengan>.webp`, data posisi + poros bahu di `SKINS[].arms`), jadi bergerak ekspresif saat idle dan klik.
 - Gambar: `public/mascots/<id>.webp` (badan tanpa lengan), `<id>-<lengan>.webp` (lengan), `avatar-*.webp` (wajah).
+
+## Semak dan daun
+`src/components/LeafBorder.tsx` + `src/app/leaves.css`: hiasan semak dan daun statis (SVG) berwarna sage, krem, dan peach sesuai tema, dengan varian dark mode. Dipakai di dasar halaman login dan di bawah dashboard. Pasang di tempat lain dengan `<LeafBorder className="..." />`.
+
+## Sulur menjuntai
+`src/components/VineHang.tsx` (alat gambar bersama di `leafkit.tsx`): tali sulur berdaun, tendril, dan buah/bunga kecil, statis dan berwarna pastel. Menggantung dari tepi bawah header di semua halaman dashboard (`.vn-hang`) dan dari tepi atas layar di halaman login. Pasang di tempat lain dengan `<VineHang className="..." />`.
