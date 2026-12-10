@@ -85,3 +85,54 @@ yang sama, tetapi belum menjadi database pusat multi-perangkat. Untuk
 sinkronisasi stok lintas perangkat dan marketplace secara andal, tahap
 berikutnya adalah memindahkan inventori dan transaksi ke database server
 dengan transaksi atomik sebelum mengaktifkan konektor marketplace.
+
+
+## Login & Role (Owner / Admin / Staf)
+
+Aplikasi sekarang wajib login. Hanya ada 3 role:
+
+| Fitur | Owner | Admin | Staf |
+|---|:-:|:-:|:-:|
+| Ringkasan & lihat produk | ✓ | ✓ | ✓ |
+| Keluarkan barang (invoice) | ✓ | ✓ | ✓ |
+| Tambah / edit produk | ✓ | ✓ | — |
+| Impor & ekspor Excel/CSV | ✓ | ✓ | — |
+| Ubah batas stok | ✓ | ✓ | — |
+| Hapus produk / hapus semua | ✓ | — | — |
+| Sinkronisasi API | ✓ | — | — |
+| Kelola pengguna | ✓ | — | — |
+
+Matriks ada di `src/lib/permissions.ts` (satu-satunya tempat yang perlu diubah).
+
+### Setup
+1. Isi `SESSION_SECRET` (minimal 32 karakter, `openssl rand -base64 48`) di `.env`.
+2. `npx prisma migrate deploy && npx prisma generate`
+3. Buat akun Owner: `SEED_OWNER_EMAIL=... SEED_OWNER_PASSWORD=... SEED_OWNER_NAME=... npm run seed`
+4. `npm run dev`, buka `/login`. Owner menambah Admin/Staf dari menu **Pengguna**.
+
+Catatan: data produk masih di `localStorage`, jadi pembatasan role pada data produk hanya berlaku di tampilan. Yang dijaga di server: `/api/custom-sync`, `/api/users`, dan route notifikasi. Pindahkan produk ke database agar semua aksi stok ikut dijaga server.
+
+## Streak api Dusi
+Api di sidebar menyala saat user login (atau membuka dashboard dengan sesi aktif) dan berevolusi seiring streak harian.
+
+| Streak | Tahap |
+|---|---|
+| Day 1 | Percikan Kecil |
+| Day 7 | Api Bertumbuh |
+| Day 30 | Api Berkobar |
+| Day 100 | Api Mistik |
+| Day 365 | Inferno Legendaris |
+| Day 1000 | Api Abadi |
+
+- Satu check-in per hari kalender WIB. Hari berikutnya = streak + 1. Melewatkan satu hari penuh = api padam, nyala lagi dari Day 1.
+- Ambang evolusi: `STAGES[].from` di `src/lib/streak-shared.ts`. Zona waktu: `STREAK_TZ_OFFSET_HOURS`.
+- Setelah update: `npx prisma migrate deploy && npx prisma generate` (kolom baru `streakCount`, `bestStreak`, `lastStreakDate`).
+- Pratinjau semua animasi tanpa menunggu: buka `/?streak=demo` (panel tombol muncul di bawah kartu api, tidak menyimpan data).
+- Gambar api ada di `public/flame/stage-1..6.png`.
+
+## Maskot karakter
+Lima karakter (Jas, Ninja, Paket, Pemancing, Petani) menggantikan maskot lama. Dipilih di Profil > Appearance, di halaman login, dan dipakai sebagai avatar profil.
+- Idle: badan atas bernapas (dada naik-turun) dan tubuh bergoyang pelan. Kaki diam; gambar dipotong di pinggang (`waist` di `src/components/Mascot.tsx`).
+- Klik: Jas mengangguk + 👍, Ninja menghilang dalam asap + shuriken, Paket melompat + kardus beterbangan, Pemancing mengayun pancing + ikan melompat, Petani menghentak tanah + sayuran muncrat.
+- Tangan: lengan/properti dipisah jadi lapisan sendiri (`public/mascots/<id>-<lengan>.webp`, data posisi + poros bahu di `SKINS[].arms`), jadi bergerak ekspresif saat idle dan klik.
+- Gambar: `public/mascots/<id>.webp` (badan tanpa lengan), `<id>-<lengan>.webp` (lengan), `avatar-*.webp` (wajah).

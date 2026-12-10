@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { authErrorResponse, requirePermission } from "@/lib/auth";
 
 const productSchema = z.object({
   id: z.string().optional(),
@@ -39,6 +40,7 @@ function safeEndpoint(baseUrl: string, path: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    await requirePermission("sync:manage");
     const parsed = requestSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ ok: false, message: "Konfigurasi atau format permintaan tidak valid." }, { status: 400 });
     const { config, action, products } = parsed.data;
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, count: validated.data.length, products: validated.data, message: "Data produk berhasil dibaca." });
     } finally { clearTimeout(timeout); }
   } catch (error) {
+    const denied = authErrorResponse(error);
+    if (denied) return denied;
     const message = error instanceof Error && error.name === "AbortError" ? "API tidak merespons dalam 15 detik." : error instanceof Error ? error.message : "Gagal memproses sinkronisasi API.";
     return NextResponse.json({ ok: false, message }, { status: 400 });
   }

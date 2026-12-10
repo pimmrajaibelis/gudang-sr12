@@ -1,0 +1,61 @@
+/**
+ * Matriks hak akses GudangSync — hanya 3 role.
+ * File ini aman dipakai di browser maupun server (tanpa import Prisma / Node).
+ *
+ *  OWNER  : semua akses (super admin)
+ *  ADMIN  : kelola produk & barang keluar; TIDAK bisa hapus produk, Sinkronisasi API, kelola pengguna
+ *  STAFF  : petugas gudang; lihat stok & keluarkan barang saja
+ */
+export const ROLES = ["OWNER", "ADMIN", "STAFF"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PERMISSIONS = [
+  "product:write", // tambah & edit produk
+  "product:delete", // hapus produk & hapus semua produk
+  "data:import", // impor Excel / CSV
+  "data:export", // ekspor Excel / CSV
+  "outgoing:create", // buat invoice pengeluaran barang
+  "settings:threshold", // ubah batas stok hampir habis
+  "sync:manage", // Sinkronisasi API (token & endpoint)
+  "users:manage", // kelola akun pengguna
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ALL: readonly Permission[] = PERMISSIONS;
+
+const MATRIX: Record<Role, readonly Permission[]> = {
+  OWNER: ALL,
+  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold"],
+  STAFF: ["outgoing:create"],
+};
+
+export const ROLE_META: Record<Role, { label: string; short: string; desc: string }> = {
+  OWNER: { label: "Owner", short: "Owner", desc: "Akses penuh ke semua fitur, termasuk kelola pengguna dan API." },
+  ADMIN: { label: "Admin Gudang", short: "Admin", desc: "Kelola produk dan barang keluar. Tidak bisa hapus produk, Sinkronisasi API, atau kelola pengguna." },
+  STAFF: { label: "Staf Gudang", short: "Staf", desc: "Lihat stok dan keluarkan barang. Tidak bisa mengubah data produk." },
+};
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}
+
+export function can(role: Role | null | undefined, permission: Permission): boolean {
+  return !!role && MATRIX[role].includes(permission);
+}
+
+export type View = "dashboard" | "products" | "outgoing" | "sync" | "settings" | "users";
+
+const VIEW_RULE: Record<View, Permission | null> = {
+  dashboard: null,
+  products: null,
+  outgoing: "outgoing:create",
+  sync: "sync:manage",
+  settings: null,
+  users: "users:manage",
+};
+
+export function canView(role: Role | null | undefined, view: View): boolean {
+  if (!role) return false;
+  const need = VIEW_RULE[view];
+  return need === null || can(role, need);
+}

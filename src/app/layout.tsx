@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./sr12-theme.css";
+import "./auth.css";
+import "./streak.css";
+import "./mascot.css";
 
 export const metadata: Metadata = {
-  title: "GudangSync",
+  title: "Sistem Gudang SR12",
   description: "Pemantauan stok gudang dan notifikasi pesanan",
   manifest: "/manifest.webmanifest"
 };
 
 export const viewport: Viewport = {
-  themeColor: "#172554",
+  themeColor: "#fbf5ea",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

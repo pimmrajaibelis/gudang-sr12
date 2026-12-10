@@ -14,6 +14,12 @@ enum NotificationType {
   SYNC_FAILED
 }
 
+enum Role {
+  OWNER
+  ADMIN
+  STAFF
+}
+
 enum NotificationStatus {
   PENDING
   SENT
@@ -24,7 +30,13 @@ model User {
   id              String                   @id @default(cuid())
   email           String                   @unique
   name            String?
+  passwordHash    String?
+  role            Role                     @default(STAFF)
   active          Boolean                  @default(true)
+  lastLoginAt     DateTime?
+  streakCount     Int                      @default(0)
+  bestStreak      Int                      @default(0)
+  lastStreakDate  String?                  @db.VarChar(10)
   createdAt       DateTime                 @default(now())
   settings        NotificationSettings?
   subscriptions   PushSubscription[]
