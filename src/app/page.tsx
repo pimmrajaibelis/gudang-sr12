@@ -9,6 +9,8 @@ import StreakFlame from "../components/StreakFlame";
 import VineHang from "../components/VineHang";
 import FinancePanel from "../components/FinancePanel";
 import { can, canView, ROLE_META, type Permission, type Role, type View } from "../lib/permissions";
+import { SHEET_SNAPSHOT } from "@/lib/sheet-snapshot";
+import { skuFromNo, type SheetProduct } from "@/lib/sheet-parser";
 
 type Product = { id: string; sku: string; name: string; category: string; stock: number; reserved: number; price: number; location: string; updatedAt: string };
 type Profile = { name: string; role: string; color: string; email: string; avatar: string; photo: string };
@@ -18,14 +20,9 @@ const DEFAULT_PREFS: Prefs = { anim: true, deco: true, toast: true, lowAlert: tr
 type OutgoingInvoice = { id: string; invoiceNo: string; productId: string; sku: string; name: string; quantity: number; price: number; receiver: string; createdAt: string; };
 type ApiConfig = { name: string; baseUrl: string; productsPath: string; apiKey: string; authHeader: string; authPrefix: string; mode: "pull" | "push"; };
 
-const initialProducts: Product[] = [
-  { id: "1", sku: "SKU-001", name: "Kopi Arabika 250g", category: "Minuman", stock: 42, reserved: 5, price: 68000, location: "Rak A-01", updatedAt: "2026-10-16T08:30:00.000Z" },
-  { id: "2", sku: "SKU-002", name: "Gula Aren 500g", category: "Bahan baku", stock: 12, reserved: 2, price: 32000, location: "Rak A-02", updatedAt: "2026-10-16T08:15:00.000Z" },
-  { id: "3", sku: "SKU-003", name: "Botol Minum 750ml", category: "Peralatan", stock: 8, reserved: 1, price: 45000, location: "Rak B-01", updatedAt: "2026-10-15T14:20:00.000Z" },
-  { id: "4", sku: "SKU-004", name: "Teh Melati 100g", category: "Minuman", stock: 65, reserved: 8, price: 27000, location: "Rak A-03", updatedAt: "2026-10-16T07:50:00.000Z" },
-  { id: "5", sku: "SKU-005", name: "Susu Oat 1L", category: "Minuman", stock: 4, reserved: 1, price: 39000, location: "Rak C-02", updatedAt: "2026-10-15T10:00:00.000Z" },
-  { id: "6", sku: "SKU-006", name: "Kantong Kemasan", category: "Kemasan", stock: 120, reserved: 10, price: 500, location: "Rak D-01", updatedAt: "2026-10-14T09:45:00.000Z" },
-];
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/1ewYoFC1TDbDk9aXbdLUaMV23-HBveG8F/edit?gid=1996480351";
+const toProduct = (x: SheetProduct, now: string): Product => ({ id: x.sku, sku: x.sku, name: x.name, category: x.category, stock: x.stock, reserved: 0, price: 0, location: "Gudang utama", updatedAt: now });
+const initialProducts: Product[] = SHEET_SNAPSHOT.map(([no, category, name, unit, stock], i) => toProduct({ sku: skuFromNo(no, i), name: unit ? `${name} ${unit}` : name, category, unit, stock }, "2026-11-30T00:00:00.000Z"));
 const fmt = (value: number) => new Intl.NumberFormat("id-ID").format(value);
 const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 const dateFmt = (value: string) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
@@ -34,6 +31,7 @@ const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '"
 export default function Home() {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [view, setView] = useState<View>("dashboard");
+  const [sheet, setSheet] = useState<{ busy: boolean; at: string; ok: boolean | null; msg: string }>({ busy: false, at: "", ok: null, msg: "" });
   const [me, setMe] = useState<{ id: string; email: string; name: string | null; role: Role } | null>(null);
   const role: Role = me?.role ?? "STAFF";
   const roleLabel = ROLE_META[role].label;
@@ -112,6 +110,68 @@ export default function Home() {
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [mSearch]);
+  const productsRef = useRef(products);
+  productsRef.current = products;
+  const lastSheetRef = useRef<Record<string, number> | null | undefined>(undefined);
+  const syncingRef = useRef(false);
+  const lastRunRef = useRef(0);
+  const [flash, setFlash] = useState<Set<string>>(new Set());
+  const AUTO_MS = 30000;
+  /** force=true (tombol manual): stok dipaksa sama dengan sheet. Otomatis: hanya stok yang DIUBAH di sheet yang ditimpa. */
+  async function syncSheet(opts: { silent?: boolean; force?: boolean } = {}) {
+    const { silent = false, force = false } = opts;
+    if (syncingRef.current) return;
+    syncingRef.current = true; lastRunRef.current = Date.now();
+    setSheet((c) => ({ ...c, busy: true }));
+    try {
+      const res = await fetch("/api/sheet-sync", { cache: "no-store" });
+      const data = (await res.json()) as { ok: boolean; products?: SheetProduct[]; fetchedAt?: string; message?: string };
+      if (!res.ok || !data.ok || !data.products) throw new Error(data.message || "Gagal membaca Google Sheet.");
+      const now = data.fetchedAt || new Date().toISOString();
+      const incoming = data.products;
+      if (lastSheetRef.current === undefined) { try { lastSheetRef.current = JSON.parse(localStorage.getItem("gudangsync-sheet-last-v1") || "null") as Record<string, number> | null; } catch { lastSheetRef.current = null; } }
+      const last = force ? null : lastSheetRef.current;
+      const prev = new Map(productsRef.current.map((p) => [p.sku.toLowerCase(), p]));
+      const touched = new Set<string>();
+      let changed = 0, added = 0;
+      const next = incoming.map((x) => {
+        const base = toProduct(x, now);
+        const o = prev.get(x.sku.toLowerCase());
+        if (!o) { added++; touched.add(base.id); return base; }
+        const sheetChanged = !last || last[x.sku] === undefined || last[x.sku] !== x.stock;
+        const stock = sheetChanged ? x.stock : o.stock;
+        const moved = stock !== o.stock;
+        if (moved) { changed++; touched.add(o.id); }
+        return { ...o, name: x.name, category: x.category, stock, updatedAt: moved ? now : o.updatedAt };
+      });
+      const removed = productsRef.current.filter((p) => !incoming.some((x) => x.sku.toLowerCase() === p.sku.toLowerCase())).length;
+      const nextLast: Record<string, number> = {};
+      for (const x of incoming) nextLast[x.sku] = x.stock;
+      lastSheetRef.current = nextLast;
+      try { localStorage.setItem("gudangsync-sheet-last-v1", JSON.stringify(nextLast)); } catch {}
+      if (changed || added || removed || force || !last) setProducts(next);
+      if (touched.size) { setFlash(touched); window.setTimeout(() => setFlash(new Set()), 4500); }
+      setSheet({ busy: false, at: now, ok: true, msg: `${incoming.length} produk dari Google Sheet` });
+      if (!silent) setToast(`Stok disinkronkan dari Google Sheet (${incoming.length} produk).`);
+      else if (changed || added || removed) setToast(`Google Sheet diperbarui: ${changed} stok berubah${added ? `, ${added} produk baru` : ""}${removed ? `, ${removed} produk dihapus` : ""}.`);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Gagal membaca Google Sheet.";
+      setSheet((c) => ({ ...c, busy: false, ok: false, msg }));
+      if (!silent) setToast(msg);
+    } finally { syncingRef.current = false; }
+  }
+  // Sinkron saat masuk, lalu cek otomatis tiap 30 detik (hanya saat tab terlihat) dan saat tab kembali dibuka.
+  useEffect(() => {
+    if (!me) return;
+    void syncSheet({ silent: true });
+    const tick = () => { if (document.visibilityState === "visible" && Date.now() - lastRunRef.current > 5000) void syncSheet({ silent: true }); };
+    const id = window.setInterval(tick, AUTO_MS);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    window.addEventListener("online", tick);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("online", tick); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
   const gResults = gq.trim() ? products.filter((p) => [p.name, p.sku, p.category].join(" ").toLowerCase().includes(gq.trim().toLowerCase())).slice(0, 6) : [];
   const openProfile = () => { setProfileDraft(profile); setProfileModal(true); };
   const saveProfile = () => { const np = { ...profileDraft, name: profileDraft.name.trim(), role: roleLabel }; setProfile(np); try { localStorage.setItem("gudangsync-profile-v1", JSON.stringify(np)); } catch {} setProfileModal(false); setToast("Profil diperbarui."); };
@@ -134,7 +194,7 @@ export default function Home() {
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem("gudangsync-theme-v1");
-      const saved = localStorage.getItem("gudangsync-products-v1");
+      const saved = localStorage.getItem("gudangsync-products-v2");
       if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
       const savedApi = localStorage.getItem("gudangsync-custom-api-v1");
       if (savedApi) setApiConfig({ name: "API Gudang Saya", baseUrl: "", productsPath: "/products", apiKey: "", authHeader: "Authorization", authPrefix: "Bearer ", mode: "pull", ...(JSON.parse(savedApi) as Partial<ApiConfig>) });
@@ -146,7 +206,7 @@ export default function Home() {
     } catch { setToast("Data lokal tidak dapat dibaca."); }
   }, []);
 
-  useEffect(() => { localStorage.setItem("gudangsync-products-v1", JSON.stringify(products)); }, [products]);
+  useEffect(() => { localStorage.setItem("gudangsync-products-v2", JSON.stringify(products)); }, [products]);
   useEffect(() => { localStorage.setItem("gudangsync-outgoing-invoices-v1", JSON.stringify(outgoingInvoices)); }, [outgoingInvoices]);
   useEffect(() => { localStorage.setItem("gudangsync-theme-v1", theme); document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { localStorage.setItem("gudangsync-threshold-v1", String(threshold)); }, [threshold]);
@@ -380,7 +440,7 @@ export default function Home() {
           <div className="dashboard-grid"><section className="card table-card"><div className="card-heading"><div><h2>Produk terbaru</h2><p>Ringkasan produk dalam inventori</p></div><button className="text-btn" onClick={() => setView("products")}>Lihat semua <span>→</span></button></div><ProductTable products={[...products].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")} compact/></section><section className="card low-card"><div className="card-heading"><div><h2>Perhatian stok</h2><p>Stok tersedia di bawah batas</p></div><span className="count-badge">{lowStock.length}</span></div>{lowStock.length ? <div className="low-list">{lowStock.slice(0, 5).map((p) => <div className="low-item" key={p.id}><div className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</div><div className="low-info"><strong>{p.name}</strong><span>{p.sku}</span></div><span className="stock-warning">{fmt(p.stock - p.reserved)} unit</span></div>)}</div> : <div className="empty-state"><Mascot pose="celebrate" size={110} /><strong>Semua stok aman</strong><p>Tidak ada produk di bawah batas stok.</p></div>}<button className="secondary-btn full-btn" onClick={() => { setFilter("low"); setView("products"); }}>Periksa stok rendah <span>→</span></button></section></div>
           {(allow("data:import") || allow("data:export")) && <section className="card quick-card"><div><div className="quick-icon">⇅</div><div><h2>Kelola data inventori</h2><p>Impor dan ekspor file Excel (.xlsx) untuk memperbarui data inventori berdasarkan SKU.</p></div></div><div className="quick-actions">{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel / CSV</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div></section>}
         </>}
-        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><ProductTable products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
+        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><button className="secondary-btn sheet-btn" disabled={sheet.busy} onClick={() => void syncSheet({ force: true })} title="Samakan semua stok dengan Google Sheet sekarang">{sheet.busy ? "Menyinkron…" : "↻ Sinkron Google Sheet"}</button>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><div className={`sheet-note ${sheet.ok === false ? "bad" : ""}`}><a href={SHEET_URL} target="_blank" rel="noreferrer">Sumber: Google Sheet</a><span>{sheet.busy ? "Menyinkron…" : sheet.ok ? `${sheet.msg} · cek otomatis tiap 30 dtk · terakhir ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(sheet.at))}` : sheet.ok === false ? `Gagal sinkron — memakai data tersimpan. ${sheet.msg}` : "Memakai data tersimpan, menunggu sinkronisasi…"}</span></div><ProductTable flash={flash} products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
         {view === "outgoing" && <>
           <div className="page-heading"><div><div className="eyebrow">TRANSAKSI GUDANG</div><h1>Keluarkan Barang</h1><p>Buat bukti pengeluaran barang dan kurangi stok secara otomatis.</p></div><button className="primary-btn outgoing-top-action" type="button" onClick={() => document.getElementById("outgoing-form")?.scrollIntoView({ behavior: "smooth", block: "center" })}><span>＋</span> Buat invoice</button></div>
           <div className="outgoing-layout">
@@ -431,8 +491,8 @@ function GenCopyInvoice(invoice: OutgoingInvoice, moneyFormat: (value: number) =
   void navigator.clipboard.writeText(content);
 }
 
-function ProductTable({ products, threshold, onEdit, onDelete, canEdit, canDelete, compact = false }: { products: Product[]; threshold: number; onEdit: (p: Product) => void; onDelete: (p: Product) => void; canEdit: boolean; canDelete: boolean; compact?: boolean }) {
-  return <div className="table-scroll"><table><thead><tr><th>PRODUK</th><th>KATEGORI</th><th>STOK FISIK</th><th>STOK DIPESAN</th><th>TERSEDIA</th>{!compact && <th>HARGA</th>}<th>LOKASI</th><th>DIPERBARUI</th><th/></tr></thead><tbody>{products.map((p) => { const available = p.stock - p.reserved; const isLow = available <= threshold; return <tr key={p.id}><td><div className="product-cell"><div className="product-avatar">{p.name.slice(0, 1).toUpperCase()}</div><div><strong>{p.name}</strong><span>{p.sku}</span></div></div></td><td><span className="category-pill">{p.category}</span></td><td>{fmt(p.stock)}</td><td>{p.reserved === 0 ? "-" : fmt(p.reserved)}</td><td><span className={`stock-pill ${isLow ? "low" : "safe"}`}><i/>{fmt(available)} unit</span></td>{!compact && <td className="price-cell">{money(p.price)}</td>}<td className="location-cell">{p.location}</td><td className="date-cell">{dateFmt(p.updatedAt)}</td><td><div className="row-actions">{canEdit && <button onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`} title="Edit produk">✎</button>}{canDelete && <button onClick={() => onDelete(p)} aria-label={`Hapus ${p.name}`} title="Hapus produk">×</button>}</div></td></tr>; })}</tbody></table></div>;
+function ProductTable({ products, threshold, onEdit, onDelete, canEdit, canDelete, compact = false, flash }: { flash?: Set<string>; products: Product[]; threshold: number; onEdit: (p: Product) => void; onDelete: (p: Product) => void; canEdit: boolean; canDelete: boolean; compact?: boolean }) {
+  return <div className="table-scroll"><table><thead><tr><th>PRODUK</th><th>KATEGORI</th><th>STOK FISIK</th><th>STOK DIPESAN</th><th>TERSEDIA</th>{!compact && <th>HARGA</th>}<th>LOKASI</th><th>DIPERBARUI</th><th/></tr></thead><tbody>{products.map((p) => { const available = p.stock - p.reserved; const isLow = available <= threshold; return <tr key={p.id} className={flash?.has(p.id) ? "row-flash" : undefined}><td><div className="product-cell"><div className="product-avatar">{p.name.slice(0, 1).toUpperCase()}</div><div><strong>{p.name}</strong><span>{p.sku}</span></div></div></td><td><span className="category-pill">{p.category}</span></td><td>{fmt(p.stock)}</td><td>{p.reserved === 0 ? "-" : fmt(p.reserved)}</td><td><span className={`stock-pill ${isLow ? "low" : "safe"}`}><i/>{fmt(available)} unit</span></td>{!compact && <td className="price-cell">{money(p.price)}</td>}<td className="location-cell">{p.location}</td><td className="date-cell">{dateFmt(p.updatedAt)}</td><td><div className="row-actions">{canEdit && <button onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`} title="Edit produk">✎</button>}{canDelete && <button onClick={() => onDelete(p)} aria-label={`Hapus ${p.name}`} title="Hapus produk">×</button>}</div></td></tr>; })}</tbody></table></div>;
 }
 
 function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {

@@ -1,6 +1,14 @@
 /* ===== Mobile (<=760px): nav geser samping + search bubble di pojok kanan atas ===== */
 .m-search-btn,.m-search-panel{display:none}
 
+/* Info sumber data Google Sheet */
+.sheet-note{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:-4px 0 14px;padding:0 4px;font-size:12px;font-weight:700;color:var(--muted)}
+.sheet-note a{color:var(--blue);text-decoration:none;padding:3px 10px;border-radius:999px;background:var(--blue-soft)}
+.sheet-note.bad{color:var(--red)}
+.sheet-btn:disabled{opacity:.6;cursor:progress}
+@keyframes rowFlash{0%{background:color-mix(in srgb,var(--mint) 90%,transparent);box-shadow:inset 4px 0 0 var(--blue)}70%{background:color-mix(in srgb,var(--mint) 55%,transparent)}100%{background:transparent;box-shadow:inset 4px 0 0 transparent}}
+tr.row-flash td{animation:rowFlash 4.5s ease-out both}
+
 @keyframes mnFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes mnNavIn{from{opacity:0;transform:translateX(22px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes mnPop{0%{opacity:0;transform:scale(.5) rotate(-40deg)}70%{transform:scale(1.1) rotate(6deg)}100%{opacity:1;transform:none}}
