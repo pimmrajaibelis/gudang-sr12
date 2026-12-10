@@ -5,7 +5,15 @@
  * Kolom dikenali dari teks header, bukan dari posisi huruf kolom, jadi tetap jalan
  * kalau kolom disembunyikan / digeser: NO, NAMA, SATUAN, STOK AWAL ... STOK AKHIR, TANGGAL.
  */
-export type SheetProduct = { sku: string; name: string; category: string; unit: string; stock: number };
+export type SheetProduct = {
+  sku: string; name: string; category: string; unit: string; stock: number;
+  /** Posisi sel stok di spreadsheet (1-based) — dipakai untuk menulis balik web → sheet. */
+  row?: number; col?: number;
+  /** Isi kolom NAMA apa adanya (tanpa satuan) — dipakai untuk verifikasi baris sebelum menulis. */
+  rawName?: string;
+  /** Harga satuan dari kolom HARGA (HARGA JUAL diutamakan). Tidak ada = kolom harga tidak ditemukan. */
+  price?: number;
+};
 
 const norm = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 const up = (v: unknown) => norm(v).toUpperCase();
@@ -22,7 +30,8 @@ export function skuFromNo(no: string, row: number) {
   return no ? `SR12-${no.padStart(3, "0")}` : `SR12-R${row}`;
 }
 
-export function parseStockRows(rows: unknown[][]): SheetProduct[] {
+/** origin = posisi sel kiri-atas data pada sheet asli (0-based), karena sheet_to_json bisa mulai bukan dari A1. */
+export function parseStockRows(rows: unknown[][], origin: { row: number; col: number } = { row: 0, col: 0 }): SheetProduct[] {
   let h = -1;
   for (let i = 0; i < Math.min(rows.length, 40); i++) {
     const cells = (rows[i] ?? []).map(up);
@@ -36,6 +45,9 @@ export function parseStockRows(rows: unknown[][]): SheetProduct[] {
   let iEnd = head.findIndex((c) => c === "STOK" || c === "STOK AKHIR");
   if (iEnd < 0) { const t = head.indexOf("TANGGAL"); iEnd = t > 0 ? t - 1 : -1; }
   if (iName < 0 || iEnd < 0) return [];
+  // Kolom harga: utamakan "HARGA JUAL", kalau tidak ada pakai kolom pertama yang diawali HARGA / PRICE.
+  let iPrice = head.findIndex((c) => /^(HARGA|PRICE)\b.*\bJUAL\b/.test(c) || c === "HARGA JUAL");
+  if (iPrice < 0) iPrice = head.findIndex((c) => /^(HARGA|PRICE)\b/.test(c));
 
   const out: SheetProduct[] = [];
   const seen = new Map<string, number>();
@@ -53,7 +65,11 @@ export function parseStockRows(rows: unknown[][]): SheetProduct[] {
     const n = (seen.get(sku) ?? 0) + 1;
     seen.set(sku, n);
     if (n > 1) sku = `${sku}-${n}`;
-    out.push({ sku, name: unit ? `${name} ${unit}` : name, category, unit, stock: Math.max(0, Math.round(num(row[iEnd]))) });
+    out.push({
+      sku, name: unit ? `${name} ${unit}` : name, category, unit, stock: Math.max(0, Math.round(num(row[iEnd]))),
+      row: origin.row + r + 1, col: origin.col + iEnd + 1, rawName: name,
+      ...(iPrice >= 0 ? { price: Math.max(0, Math.round(num(row[iPrice]))) } : {}),
+    });
   }
   return out;
 }
