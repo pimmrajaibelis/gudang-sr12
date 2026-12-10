@@ -159,3 +159,23 @@ Menu **Keuangan** berisi empat bagian: **Ringkasan**, **Pemasukan**, **Pengeluar
 
 ### Posisi menu Keuangan
 Desktop: item **Keuangan** berada tepat setelah **Keluarkan Barang** di sidebar. Mobile (<= 760px): nav menjadi kisi 3 kolom tanpa geser, dan Keuangan berada di kolom yang sama tepat di bawah **Keluarkan Barang** (aturan `data-view="finance"` di `src/app/finance.css`). Di mobile header menu tidak lagi menempel (sticky) karena tinggi kisi 3 baris.
+
+
+## Sinkronisasi Google Spreadsheet dua arah
+
+GudangSync memeriksa perubahan Google Spreadsheet setiap 15 detik ketika halaman GudangSync terbuka dan tab browser aktif. Perubahan stok dari website dikirim ke Google Apps Script setelah jeda singkat. Perubahan dari Spreadsheet akan terbaca pada pemeriksaan berikutnya. Ini adalah sinkronisasi berkala, bukan real-time instan; minimal satu sesi browser GudangSync harus terbuka untuk memperbarui tampilan website.
+
+### Pengaturan
+
+1. Buka Google Spreadsheet, lalu Ekstensi → Apps Script.
+2. Salin seluruh `apps-script/Code.gs` dari repositori ini ke editor Apps Script.
+3. Ganti nilai `SECRET` dengan rahasia acak panjang. Jangan bagikan rahasia tersebut.
+4. Deploy → New deployment → Web app. Pilih Execute as: Me dan akses: Anyone.
+5. Masukkan URL `/exec` dan rahasia yang sama ke environment variables server: `GOOGLE_SCRIPT_URL` dan `GOOGLE_SCRIPT_SECRET`.
+6. Pastikan `GOOGLE_SHEET_ID` mengarah ke spreadsheet yang benar. Restart/redeploy aplikasi setelah mengubah environment variables.
+
+### Penting tentang rumus stok
+
+Apps Script sengaja tidak menimpa sel tujuan yang berisi rumus (`OVERWRITE_FORMULA = false`). Jika kolom STOK AKHIR di spreadsheet dihitung dengan rumus, perubahan dari website akan ditolak demi menjaga rumus. Agar dua arah bekerja untuk stok tersebut, tentukan satu kolom input stok yang memang boleh diedit (bukan sel rumus), lalu sesuaikan pemetaan kolom parser dan Apps Script ke kolom input itu. Jangan mengaktifkan `OVERWRITE_FORMULA` tanpa memastikan rumus tidak dibutuhkan.
+
+Sinkronisasi membaca Spreadsheet yang dapat diakses publik sebagai pelihat sesuai konfigurasi endpoint saat ini. Jangan menyimpan data rahasia pelanggan pada spreadsheet publik.

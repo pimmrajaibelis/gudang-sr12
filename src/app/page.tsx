@@ -124,7 +124,7 @@ export default function Home() {
   const pushFailRef = useRef<Map<string, number>>(new Map()); // sku → stok yang gagal ditulis (jangan diulang terus)
   const pushTimerRef = useRef<number | undefined>(undefined);
   const [flash, setFlash] = useState<Set<string>>(new Set());
-  const AUTO_MS = 30000;
+  const AUTO_MS = 15000;
   /** force=true (tombol manual): stok dipaksa sama dengan sheet. Otomatis: hanya stok yang DIUBAH di sheet yang ditimpa. */
   async function syncSheet(opts: { silent?: boolean; force?: boolean } = {}) {
     const { silent = false, force = false } = opts;
