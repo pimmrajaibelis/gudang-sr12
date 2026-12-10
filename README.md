@@ -10,7 +10,7 @@ Dashboard Next.js untuk mengelola data inventori secara lokal, impor/ekspor Exce
 - SKU yang sudah ada akan diperbarui saat impor; SKU baru akan ditambahkan. Produk yang tidak ada di file impor tidak dihapus.
 - Data disimpan pada `localStorage` browser yang sedang digunakan.
 - Halaman persiapan integrasi Shopee Open Platform.
-- UI responsif untuk desktop dan perangkat seluler.
+; npm- UI responsif untuk desktop dan perangkat seluler.
 
 ## Menjalankan
 
@@ -142,3 +142,20 @@ Lima karakter (Jas, Ninja, Paket, Pemancing, Petani) menggantikan maskot lama. D
 
 ## Sulur menjuntai
 `src/components/VineHang.tsx` (alat gambar bersama di `leafkit.tsx`): tali sulur berdaun, tendril, dan buah/bunga kecil, statis dan berwarna pastel. Menggantung dari tepi bawah header di semua halaman dashboard (`.vn-hang`) dan dari tepi atas layar di halaman login. Pasang di tempat lain dengan `<VineHang className="..." />`.
+
+
+## Keuangan sederhana (PRD SR12 v0.4, bagian 3.4)
+Menu **Keuangan** berisi empat bagian: **Ringkasan**, **Pemasukan**, **Pengeluaran**, **Riwayat**. Tanpa transfer antar-akun, jurnal, buku besar, atau rekonsiliasi.
+
+- Saldo sederhana = saldo awal + pemasukan terkonfirmasi − pengeluaran terkonfirmasi.
+- Pembanding **+ / −**: setiap angka dibandingkan dengan periode sebelumnya (Hari ini vs kemarin, 7 hari vs 7 hari sebelumnya, 30 hari vs 30 hari sebelumnya, Bulan ini vs rentang hari yang sama bulan lalu). Hijau = kabar baik, merah = perlu perhatian (pengeluaran naik berwarna merah).
+- Invoice dari **Keluarkan Barang** belum dihitung sebagai uang masuk. Muncul di kartu *Menunggu konfirmasi*; tombol **Lunas** membuat catatan pemasukan.
+- Koreksi tidak menghapus: catatan diberi status *Dibatalkan* dengan alasan wajib, tidak dihitung ke saldo, tetap tampil di riwayat.
+- Riwayat bisa difilter (jenis, tanggal, kata kunci) dan diekspor ke CSV.
+- Hak akses (`src/lib/permissions.ts`): `finance:view` dan `finance:write` untuk Owner dan Admin; Staf tidak melihat menu Keuangan.
+- Data disimpan di `localStorage` (`gudangsync-finance-v1`) seperti data produk, jadi belum tersinkron antar-perangkat dan pembatasan role hanya di tampilan. Pindahkan ke database server sebelum dipakai banyak pengguna.
+- Tombol **Isi data contoh** (saat kosong) memuat data demo yang bisa dihapus dari tab Riwayat.
+- Kode: `src/components/FinancePanel.tsx`, gaya: `src/app/finance.css`.
+
+### Posisi menu Keuangan
+Desktop: item **Keuangan** berada tepat setelah **Keluarkan Barang** di sidebar. Mobile (<= 760px): nav menjadi kisi 3 kolom tanpa geser, dan Keuangan berada di kolom yang sama tepat di bawah **Keluarkan Barang** (aturan `data-view="finance"` di `src/app/finance.css`). Di mobile header menu tidak lagi menempel (sticky) karena tinggi kisi 3 baris.

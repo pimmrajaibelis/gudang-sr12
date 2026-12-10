@@ -14,6 +14,8 @@ const PERM_LABEL: Record<Permission, string> = {
   "settings:threshold": "Ubah batas stok",
   "sync:manage": "Sinkronisasi API",
   "users:manage": "Kelola pengguna",
+  "finance:view": "Lihat keuangan",
+  "finance:write": "Catat & koreksi keuangan",
 };
 
 const lastSeen = (v: string | null) => (v ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "Belum pernah masuk");

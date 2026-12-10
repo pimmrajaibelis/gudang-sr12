@@ -3,7 +3,7 @@
  * File ini aman dipakai di browser maupun server (tanpa import Prisma / Node).
  *
  *  OWNER  : semua akses (super admin)
- *  ADMIN  : kelola produk & barang keluar; TIDAK bisa hapus produk, Sinkronisasi API, kelola pengguna
+ *  ADMIN  : kelola produk, keuangan sederhana & barang keluar; TIDAK bisa hapus produk, Sinkronisasi API, kelola pengguna
  *  STAFF  : petugas gudang; lihat stok & keluarkan barang saja
  */
 export const ROLES = ["OWNER", "ADMIN", "STAFF"] as const;
@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   "settings:threshold", // ubah batas stok hampir habis
   "sync:manage", // Sinkronisasi API (token & endpoint)
   "users:manage", // kelola akun pengguna
+  "finance:view", // lihat halaman Keuangan (ringkasan & riwayat)
+  "finance:write", // catat pemasukan/pengeluaran, konfirmasi pembayaran, koreksi
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -25,7 +27,7 @@ const ALL: readonly Permission[] = PERMISSIONS;
 
 const MATRIX: Record<Role, readonly Permission[]> = {
   OWNER: ALL,
-  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold"],
+  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold", "finance:view", "finance:write"],
   STAFF: ["outgoing:create"],
 };
 
@@ -43,12 +45,13 @@ export function can(role: Role | null | undefined, permission: Permission): bool
   return !!role && MATRIX[role].includes(permission);
 }
 
-export type View = "dashboard" | "products" | "outgoing" | "sync" | "settings" | "users";
+export type View = "dashboard" | "products" | "outgoing" | "finance" | "sync" | "settings" | "users";
 
 const VIEW_RULE: Record<View, Permission | null> = {
   dashboard: null,
   products: null,
   outgoing: "outgoing:create",
+  finance: "finance:view",
   sync: "sync:manage",
   settings: null,
   users: "users:manage",
