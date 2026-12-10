@@ -102,6 +102,16 @@ export default function Home() {
     const el = nav.querySelector<HTMLElement>(".nav-item.active");
     if (el) nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [view, me]);
+  useEffect(() => {
+    if (!mSearch) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (t?.closest(".m-search-panel, .m-results-anchor, .m-search-btn")) return;
+      setMSearch(false); setGq(""); gRefM.current?.blur();
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [mSearch]);
   const gResults = gq.trim() ? products.filter((p) => [p.name, p.sku, p.category].join(" ").toLowerCase().includes(gq.trim().toLowerCase())).slice(0, 6) : [];
   const openProfile = () => { setProfileDraft(profile); setProfileModal(true); };
   const saveProfile = () => { const np = { ...profileDraft, name: profileDraft.name.trim(), role: roleLabel }; setProfile(np); try { localStorage.setItem("gudangsync-profile-v1", JSON.stringify(np)); } catch {} setProfileModal(false); setToast("Profil diperbarui."); };
@@ -337,7 +347,7 @@ export default function Home() {
   };
   const resultItems = () => gResults.length
     ? gResults.map((p, i) => <button type="button" key={p.id} className="gresult" style={{ "--i": i } as CSSProperties} onClick={() => pickProduct(p)}><span className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</span><span className="gtext"><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></span><em>{fmt(p.stock - p.reserved)} unit</em></button>)
-    : <div className="gempty"><Mascot pose="empty" size={64} /><span>Tidak ada hasil untuk “{gq}”.</span></div>;
+    : <div className="gempty"><Mascot pose="empty" size={34} /><span>Barang “{gq.trim()}” tidak ditemukan</span></div>;
   const searchIcon = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>;
   const closeIcon = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
   const desktopSearch = (
@@ -347,7 +357,7 @@ export default function Home() {
   if (!me) return <main className="boot-screen"><Mascot pose="carry" size={120} /><span>Memuat…</span></main>;
 
   return <MotionConfig reducedMotion={prefs.anim ? "user" : "always"}><SkinContext.Provider value={prefs.skin}><main className="app-shell" data-theme={theme}>
-    <aside className={`sidebar ${mSearch && gq.trim() ? "has-results" : ""}`} style={{ "--rows": gResults.length || 2 } as CSSProperties}>
+    <aside className={`sidebar ${mSearch && gq.trim() ? "has-results" : ""}`} style={{ "--rows": Math.max(gResults.length, 1) } as CSSProperties}>
       <div className="brand"><div className="brand-mark"><Mascot pose="wave" size={36} /></div><div><strong>Gudang SR12</strong><span>RUANG KERJA STOK</span></div><button type="button" className={`m-search-btn ${mSearch ? "is-open" : ""}`} aria-label={mSearch ? "Tutup pencarian" : "Buka pencarian"} aria-expanded={mSearch} onClick={toggleMSearch}><span className="ms-ico ms-search">{searchIcon}</span><span className="ms-ico ms-close">{closeIcon}</span></button></div>
       <div className={`m-search-panel ${mSearch ? "open" : ""}`} aria-hidden={!mSearch}><div className="m-search-inner">
         <div className="m-search-field"><span className="m-search-lead">{searchIcon}</span><input ref={gRefM} value={gq} tabIndex={mSearch ? 0 : -1} enterKeyHint="search" autoComplete="off" onChange={(e) => setGq(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); if (e.key === "Escape") { setMSearch(false); setGq(""); gRefM.current?.blur(); } }} placeholder="Cari produk atau SKU…" aria-label="Cari produk" />{gq && <button type="button" className="m-search-clear" aria-label="Hapus pencarian" onMouseDown={(e) => e.preventDefault()} onClick={() => { setGq(""); gRefM.current?.focus({ preventScroll: true }); }}>{closeIcon}</button>}</div>

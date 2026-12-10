@@ -40,6 +40,10 @@
   .m-results .gresult{background:var(--surface-soft);animation:mnFadeUp .34s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*45ms);-webkit-tap-highlight-color:transparent}
   .m-results .gresult:hover{transform:none}
   .m-results .gresult:active{background:var(--mint);transform:scale(.98)}
+  /* Kosong: ukurannya sama seperti 1 barang, teks satu baris */
+  .m-results .gempty{flex-direction:row;justify-content:center;gap:10px;height:49px;padding:0 10px;text-align:center;animation:mnFadeUp .3s ease backwards}
+  .m-results .gempty .mc,.m-results .gempty svg{flex:none}
+  .m-results .gempty span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
   /* Bubble otomatis cukup tinggi supaya hasil tidak terpotong */
   .sidebar{transition:min-height .35s cubic-bezier(.22,1,.36,1)}
   .sidebar.has-results{min-height:calc(150px + min(var(--rows,2)*57px + 14px,340px) + 20px)}
