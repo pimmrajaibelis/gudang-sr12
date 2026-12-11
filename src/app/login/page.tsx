@@ -219,7 +219,7 @@ export default function LoginPage() {
             </label>
 
             <div className="lg-row">
-              <label className="lg-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} /><i /> Ingat saya 14 hari</label>
+              <label className="lg-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} /><i /> Remember me</label>
             </div>
 
             {error && <div className="lg-error" role="alert"><span>!</span>{error}</div>}
@@ -228,7 +228,7 @@ export default function LoginPage() {
               {phase === "loading" ? <><i className="lg-spin" /> Memeriksa…</> : phase === "success" ? <>✓ Berhasil, membuka dashboard…</> : <>Masuk {Icon.arrow}</>}
             </button>
 
-            <p className="lg-help">Lupa password? Hubungi administrator gudang.</p>
+            <p className="lg-help">Forgot your password? Hubungi administrator gudang.</p>
           </form>
 
           <p className="lg-foot">© 2026 GudangSync</p>

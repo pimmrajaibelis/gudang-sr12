@@ -81,23 +81,23 @@ export default function QrPocket({ remember, onRememberChange, onPhase, onDone, 
   return (
     <>
       <button ref={pocketRef} type="button" className="qp-pocket" data-open={stage !== "closed" ? "" : undefined} onClick={openLabel} disabled={disabled}
-        aria-haspopup="dialog" aria-expanded={stage === "open"} aria-label="Masuk dengan QR: tarik resi QR untuk dipindai dari HP">
+        aria-haspopup="dialog" aria-expanded={stage === "open"} aria-label="Masuk dengan QR: tarik QR Code untuk dipindai dari HP">
         <span className="qp-back" aria-hidden="true" />
         <span className="qp-slip" aria-hidden="true">
           <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} shapeRendering="crispEdges"><rect x="-2" y="-2" width={size + 4} height={size + 4} fill="#fffdf8" /><path d={path} fill="#243228" /></svg>
         </span>
-        <span className="qp-front" aria-hidden="true"><b>Resi QR</b><em>Tarik keluar <i>↗</i></em></span>
+        <span className="qp-front" aria-hidden="true"><b>QR Code</b><em>Tarik keluar <i>↗</i></em></span>
       </button>
 
       {stage !== "closed" && createPortal(
         <div className={`qp-backdrop ${stage}`} onMouseDown={(e) => { if (e.target === e.currentTarget) closeLabel(); }}>
           <section ref={labelRef} className="qp-label" role="dialog" aria-modal="true" aria-labelledby="qp-title" style={vars} onKeyDown={trapTab}>
             <i className="qp-tape a" aria-hidden="true" /><i className="qp-tape b" aria-hidden="true" />
-            <button ref={closeRef} type="button" className="qp-close" onClick={closeLabel} aria-label="Tutup resi QR">×</button>
+            <button ref={closeRef} type="button" className="qp-close" onClick={closeLabel} aria-label="Tutup QR Code">×</button>
             <div className="qp-inner">
               <header className="qp-head">
                 <span className="qp-logo">SR</span>
-                <div><strong id="qp-title">Resi masuk</strong><small>GUDANG SR12 · LOGIN QR</small></div>
+                <div><strong id="qp-title">QR Code</strong><small>GUDANG SR12 · LOGIN QR</small></div>
               </header>
               <div className="qp-perf" aria-hidden="true"><span>✂</span></div>
               <QrLoginPanel remember={remember} onRememberChange={onRememberChange} onPhase={onPhase} onDone={onDone} />

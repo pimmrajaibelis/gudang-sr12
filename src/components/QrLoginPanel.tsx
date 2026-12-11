@@ -129,7 +129,7 @@ export default function QrLoginPanel({ remember, onRememberChange, onPhase, onDo
         <li>Tekan <b>Izinkan</b>, halaman ini otomatis masuk.</li>
       </ol>
 
-      <label className="lg-check qr-remember"><input type="checkbox" checked={remember} onChange={(e) => onRememberChange(e.target.checked)} /><i /> Ingat saya 14 hari</label>
+      <label className="lg-check qr-remember"><input type="checkbox" checked={remember} onChange={(e) => onRememberChange(e.target.checked)} /><i /> Remember me</label>
 
       {qr && !qr.reachable && <div className="qr-warn" role="alert">{qr.note}</div>}
       {qr && qr.reachable && <p className="qr-host">HP harus bisa membuka <code>{qr.host}</code></p>}
