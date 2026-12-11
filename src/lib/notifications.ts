@@ -46,10 +46,10 @@ export async function enqueueNotification(input: CreateNotificationInput) {
 }
 
 export async function notifyLowStock(sku: string) {
-  const item = await prisma.stockItem.findUnique({ where: { sku } });
+  const item = await prisma.product.findUnique({ where: { sku } });
   if (!item) return;
 
-  const available = Math.max(0, item.physicalQty - item.reservedQty);
+  const available = Math.max(0, item.stock - item.reserved);
   const users = await prisma.user.findMany({
     where: { active: true, settings: { is: { lowStock: true } } },
     select: { id: true, settings: true }
@@ -64,7 +64,7 @@ export async function notifyLowStock(sku: string) {
         dedupeKey: `LOW_STOCK:${user.id}:${sku}:${available}`,
         title: "Stok hampir habis",
         body: `${item.name} (${sku}) tersisa ${available} unit.`,
-        url: `/stok?sku=${encodeURIComponent(sku)}`
+        url: "/"
       });
     }
   }

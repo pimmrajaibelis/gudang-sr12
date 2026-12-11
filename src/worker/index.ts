@@ -3,6 +3,8 @@
  * Run as a persistent process: npm run worker
  * In production, use a queue with atomic claiming/locking and exponential backoff.
  */
+export {}; // jadikan file ini modul (top-level await)
+
 const appUrl = process.env.APP_URL;
 const secret = process.env.CRON_SECRET;
 

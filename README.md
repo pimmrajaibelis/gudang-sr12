@@ -179,3 +179,20 @@ GudangSync memeriksa perubahan Google Spreadsheet setiap 15 detik ketika halaman
 Apps Script sengaja tidak menimpa sel tujuan yang berisi rumus (`OVERWRITE_FORMULA = false`). Jika kolom STOK AKHIR di spreadsheet dihitung dengan rumus, perubahan dari website akan ditolak demi menjaga rumus. Agar dua arah bekerja untuk stok tersebut, tentukan satu kolom input stok yang memang boleh diedit (bukan sel rumus), lalu sesuaikan pemetaan kolom parser dan Apps Script ke kolom input itu. Jangan mengaktifkan `OVERWRITE_FORMULA` tanpa memastikan rumus tidak dibutuhkan.
 
 Sinkronisasi membaca Spreadsheet yang dapat diakses publik sebagai pelihat sesuai konfigurasi endpoint saat ini. Jangan menyimpan data rahasia pelanggan pada spreadsheet publik.
+
+
+## Data di database (produk & invoice)
+
+Produk, stok, dan invoice pengeluaran tersimpan di MySQL (Prisma), bukan lagi di `localStorage`, sehingga semua pengguna dan perangkat melihat data yang sama.
+
+Setelah menimpa file, jalankan sekali:
+
+```bash
+npx prisma migrate deploy   # membuat tabel Product & OutgoingInvoice
+npx prisma generate
+```
+
+- Sinkronisasi Google Sheet ↔ database berjalan di server (`src/lib/sheet-sync.ts`, dipanggil lewat `POST /api/sheet-sync/run`).
+- Pengeluaran barang (`POST /api/outgoing`) mengurangi stok dalam satu transaksi database sehingga stok tidak bisa minus walau dua petugas bekerja bersamaan.
+- Saat pertama kali login, invoice lama di browser dipindahkan otomatis ke database (satu kali).
+- Penguncian sinkronisasi memakai memori proses server; jalankan satu instance aplikasi.

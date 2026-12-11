@@ -9,8 +9,6 @@ import StreakFlame from "../components/StreakFlame";
 import VineHang from "../components/VineHang";
 import FinancePanel from "../components/FinancePanel";
 import { can, canView, ROLE_META, type Permission, type Role, type View } from "../lib/permissions";
-import { SHEET_SNAPSHOT } from "@/lib/sheet-snapshot";
-import { skuFromNo, type SheetProduct } from "@/lib/sheet-parser";
 
 type Product = { id: string; sku: string; name: string; category: string; stock: number; reserved: number; price: number; location: string; updatedAt: string };
 type Profile = { name: string; role: string; color: string; email: string; avatar: string; photo: string };
@@ -21,17 +19,16 @@ type OutgoingInvoice = { id: string; invoiceNo: string; productId: string; sku: 
 type ApiConfig = { name: string; baseUrl: string; productsPath: string; apiKey: string; authHeader: string; authPrefix: string; mode: "pull" | "push"; };
 
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/1ewYoFC1TDbDk9aXbdLUaMV23-HBveG8F/edit?gid=1996480351";
-const toProduct = (x: SheetProduct, now: string): Product => ({ id: x.sku, sku: x.sku, name: x.name, category: x.category, stock: x.stock, reserved: 0, price: x.price ?? 0, location: "Gudang utama", updatedAt: now });
-const initialProducts: Product[] = SHEET_SNAPSHOT.map(([no, category, name, unit, stock], i) => toProduct({ sku: skuFromNo(no, i), name: unit ? `${name} ${unit}` : name, category, unit, stock }, "2026-11-30T00:00:00.000Z"));
 const fmt = (value: number) => new Intl.NumberFormat("id-ID").format(value);
 const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 const dateFmt = (value: string) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [dataReady, setDataReady] = useState(false);
   const [view, setView] = useState<View>("dashboard");
-  const [sheet, setSheet] = useState<{ busy: boolean; at: string; ok: boolean | null; msg: string }>({ busy: false, at: "", ok: null, msg: "" });
+  const [sheet, setSheet] = useState<{ busy: boolean; at: string; ok: boolean | null; msg: string; writable?: boolean }>({ busy: false, at: "", ok: null, msg: "" });
   const [me, setMe] = useState<{ id: string; email: string; name: string | null; role: Role } | null>(null);
   const role: Role = me?.role ?? "STAFF";
   const roleLabel = ROLE_META[role].label;
@@ -112,120 +109,125 @@ export default function Home() {
   }, [mSearch]);
   const productsRef = useRef(products);
   productsRef.current = products;
-  const lastSheetRef = useRef<Record<string, number> | null | undefined>(undefined);
-  const lastPriceRef = useRef<Record<string, number> | null | undefined>(undefined);
+  const productsSigRef = useRef("");
   const syncingRef = useRef(false);
   const lastRunRef = useRef(0);
-  // Web → Sheet: posisi sel tiap SKU, nama tab, dan status penulisan.
-  const sheetMapRef = useRef<Map<string, { row: number; col: number; name: string }>>(new Map());
-  const sheetTabRef = useRef("");
-  const writableRef = useRef(false);
-  const pushingRef = useRef(false);
-  const pushFailRef = useRef<Map<string, number>>(new Map()); // sku → stok yang gagal ditulis (jangan diulang terus)
   const pushTimerRef = useRef<number | undefined>(undefined);
+  const outBusyRef = useRef(false);
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const AUTO_MS = 15000;
-  /** force=true (tombol manual): stok dipaksa sama dengan sheet. Otomatis: hanya stok yang DIUBAH di sheet yang ditimpa. */
+  const JSON_HEADERS = { "Content-Type": "application/json" };
+  /** Ambil produk terbaru dari database. Stok yang berubah (oleh pengguna lain atau Google Sheet) berkedip sebentar. */
+  async function refreshProducts() {
+    const res = await fetch("/api/products", { cache: "no-store" });
+    const data = (await res.json()) as { ok: boolean; products?: Product[]; message?: string };
+    if (!res.ok || !data.ok || !data.products) throw new Error(data.message || "Gagal memuat produk dari server.");
+    const sig = JSON.stringify(data.products);
+    if (sig !== productsSigRef.current) {
+      const prev = new Map(productsRef.current.map((p) => [p.id, p]));
+      const touched = new Set<string>();
+      if (prev.size) for (const p of data.products) { const o = prev.get(p.id); if (!o || o.stock !== p.stock) touched.add(p.id); }
+      productsSigRef.current = sig;
+      setProducts(data.products);
+      if (touched.size) { setFlash(touched); window.setTimeout(() => setFlash(new Set()), 4500); }
+    }
+    setDataReady(true);
+  }
+  async function refreshInvoices() {
+    if (!allow("outgoing:create") && !allow("finance:view")) return;
+    const res = await fetch("/api/outgoing", { cache: "no-store" });
+    const data = (await res.json()) as { ok: boolean; invoices?: OutgoingInvoice[] };
+    if (res.ok && data.ok && data.invoices) setOutgoingInvoices(data.invoices);
+  }
+  type SyncResult = { ok: boolean; message?: string; fetchedAt: string; writable: boolean; total: number; added: number; changed: number; removed: number; skippedRemovals: number; pushed: number; pushFailed: string[] };
+  /** force=true (tombol manual): stok dipaksa sama dengan sheet. Otomatis: hanya stok yang DIUBAH di sheet yang ditimpa. Penggabungan dilakukan di server. */
   async function syncSheet(opts: { silent?: boolean; force?: boolean } = {}) {
     const { silent = false, force = false } = opts;
     if (syncingRef.current) return;
     syncingRef.current = true; lastRunRef.current = Date.now();
     setSheet((c) => ({ ...c, busy: true }));
+    let result: SyncResult | null = null;
+    let error = "";
     try {
-      if (!force) await pushSheet(); // kirim perubahan web yang tertunda dulu, supaya tidak tertimpa data lama dari sheet
-      const res = await fetch("/api/sheet-sync", { cache: "no-store" });
-      const data = (await res.json()) as { ok: boolean; products?: SheetProduct[]; sheet?: string; writable?: boolean; fetchedAt?: string; message?: string };
-      if (!res.ok || !data.ok || !data.products) throw new Error(data.message || "Gagal membaca Google Sheet.");
-      const now = data.fetchedAt || new Date().toISOString();
-      const incoming = data.products;
-      sheetTabRef.current = data.sheet || "";
-      writableRef.current = !!data.writable;
-      sheetMapRef.current = new Map(incoming.filter((x) => x.row && x.col).map((x) => [x.sku, { row: x.row as number, col: x.col as number, name: x.rawName || x.name }]));
-      if (lastSheetRef.current === undefined) { try { lastSheetRef.current = JSON.parse(localStorage.getItem("gudangsync-sheet-last-v1") || "null") as Record<string, number> | null; } catch { lastSheetRef.current = null; } }
-      const last = force ? null : lastSheetRef.current;
-      if (lastPriceRef.current === undefined) { try { lastPriceRef.current = JSON.parse(localStorage.getItem("gudangsync-sheet-price-v1") || "null") as Record<string, number> | null; } catch { lastPriceRef.current = null; } }
-      const lastPrice = lastPriceRef.current;
-      const prev = new Map(productsRef.current.map((p) => [p.sku.toLowerCase(), p]));
-      const touched = new Set<string>();
-      let changed = 0, added = 0;
-      const next = incoming.map((x) => {
-        const base = toProduct(x, now);
-        const o = prev.get(x.sku.toLowerCase());
-        if (!o) { added++; touched.add(base.id); return base; }
-        const sheetChanged = !last || last[x.sku] === undefined || last[x.sku] !== x.stock;
-        const stock = sheetChanged ? x.stock : o.stock;
-        const moved = stock !== o.stock;
-        if (moved) { changed++; touched.add(o.id); }
-        // Harga: dari sheet bila ada kolom HARGA & nilainya berubah di sheet (atau harga di web masih 0); edit harga di web tidak ditimpa terus-menerus.
-        const priceChanged = x.price !== undefined && x.price > 0 && (o.price === 0 || !lastPrice || lastPrice[x.sku] !== x.price);
-        const price = priceChanged ? (x.price as number) : o.price;
-        return { ...o, name: x.name, category: x.category, stock, price, updatedAt: moved || price !== o.price ? now : o.updatedAt };
-      });
-      const removed = productsRef.current.filter((p) => !incoming.some((x) => x.sku.toLowerCase() === p.sku.toLowerCase())).length;
-      const nextLast: Record<string, number> = {};
-      for (const x of incoming) nextLast[x.sku] = x.stock;
-      lastSheetRef.current = nextLast;
-      try { localStorage.setItem("gudangsync-sheet-last-v1", JSON.stringify(nextLast)); } catch {}
-      const nextPrice: Record<string, number> = {};
-      for (const x of incoming) if (x.price !== undefined) nextPrice[x.sku] = x.price;
-      lastPriceRef.current = nextPrice;
-      try { localStorage.setItem("gudangsync-sheet-price-v1", JSON.stringify(nextPrice)); } catch {}
-      const priceMoved = next.some((n, i) => { const o = prev.get(incoming[i].sku.toLowerCase()); return o && o.price !== n.price; });
-      if (changed || added || removed || force || !last || priceMoved) setProducts(next);
-      if (touched.size) { setFlash(touched); window.setTimeout(() => setFlash(new Set()), 4500); }
-      setSheet({ busy: false, at: now, ok: true, msg: `${incoming.length} produk dari Google Sheet` });
-      if (!silent) setToast(`Stok disinkronkan dari Google Sheet (${incoming.length} produk).`);
-      else if (changed || added || removed) setToast(`Google Sheet diperbarui: ${changed} stok berubah${added ? `, ${added} produk baru` : ""}${removed ? `, ${removed} produk dihapus` : ""}.`);
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : "Gagal membaca Google Sheet.";
-      setSheet((c) => ({ ...c, busy: false, ok: false, msg }));
-      if (!silent) setToast(msg);
-    } finally { syncingRef.current = false; }
+      const res = await fetch("/api/sheet-sync/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ mode: "full", force }) });
+      const data = (await res.json()) as SyncResult;
+      if (!res.ok || !data.ok) throw new Error(data.message || "Gagal membaca Google Sheet.");
+      result = data;
+    } catch (e) { error = e instanceof Error ? e.message : "Gagal membaca Google Sheet."; }
+    // Apa pun hasil sheet-nya, tampilkan data terbaru dari database (termasuk perubahan pengguna lain).
+    try { await refreshProducts(); await refreshInvoices(); }
+    catch (e) { if (!error) error = e instanceof Error ? e.message : "Gagal memuat data dari server."; setDataReady(true); }
+    if (result) {
+      const r = result;
+      setSheet({ busy: false, at: r.fetchedAt, ok: true, msg: `${r.total} produk dari Google Sheet`, writable: r.writable });
+      if (r.pushFailed.length) setToast(`Sebagian stok tidak ditulis ke Sheet: ${r.pushFailed[0]}${r.pushFailed.length > 1 ? ` (+${r.pushFailed.length - 1} lainnya)` : ""}`);
+      else if (!silent) setToast(`Stok disinkronkan dari Google Sheet (${r.total} produk).`);
+      else if (r.changed || r.added || r.removed) setToast(`Google Sheet diperbarui: ${r.changed} stok berubah${r.added ? `, ${r.added} produk baru` : ""}${r.removed ? `, ${r.removed} produk dihapus` : ""}.`);
+      else if (r.pushed) setToast(`${r.pushed} perubahan stok dikirim ke Google Sheet.`);
+    } else {
+      setSheet((c) => ({ ...c, busy: false, ok: false, msg: error }));
+      if (!silent) setToast(error);
+    }
+    syncingRef.current = false;
   }
-  /** Web → Google Sheet. Membandingkan stok di web dengan nilai sheet terakhir yang diketahui; yang beda ditulis ke sel STOK AKHIR. */
+  /** Web → Google Sheet (tanpa membaca balik). Dipanggil beberapa saat setelah stok diubah di web. */
   async function pushSheet() {
-    if (pushingRef.current || !writableRef.current) return;
-    const last = lastSheetRef.current;
-    if (!last || !sheetTabRef.current) return;
-    const updates = productsRef.current.flatMap((p) => {
-      const m = sheetMapRef.current.get(p.sku);
-      const base = last[p.sku];
-      if (!m || base === undefined || base === p.stock) return [];
-      if (pushFailRef.current.get(p.sku) === p.stock) return []; // sudah ditolak untuk nilai ini
-      return [{ sku: p.sku, row: m.row, col: m.col, name: m.name, stock: p.stock, expect: base }];
-    });
-    if (!updates.length) return;
-    pushingRef.current = true;
     try {
-      const res = await fetch("/api/sheet-sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sheet: sheetTabRef.current, updates }) });
-      const data = (await res.json()) as { ok: boolean; message?: string; results?: { sku: string; ok: boolean; message?: string }[] };
+      const res = await fetch("/api/sheet-sync/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ mode: "push" }) });
+      const data = (await res.json()) as SyncResult;
       if (!res.ok || !data.ok) throw new Error(data.message || "Gagal menulis ke Google Sheet.");
-      const byStock = new Map(updates.map((u) => [u.sku, u.stock]));
-      let okCount = 0; const fails: string[] = [];
-      const next = { ...(lastSheetRef.current ?? {}) };
-      for (const r of data.results ?? []) {
-        const v = byStock.get(r.sku);
-        if (r.ok && v !== undefined) { next[r.sku] = v; pushFailRef.current.delete(r.sku); okCount++; }
-        else { if (v !== undefined) pushFailRef.current.set(r.sku, v); if (r.message) fails.push(r.message); }
-      }
-      lastSheetRef.current = next;
-      try { localStorage.setItem("gudangsync-sheet-last-v1", JSON.stringify(next)); } catch {}
-      if (okCount) setSheet((c) => ({ ...c, ok: true, msg: `${okCount} stok ditulis ke Google Sheet` }));
-      if (fails.length) setToast(`Sebagian stok tidak ditulis ke Sheet: ${fails[0]}${fails.length > 1 ? ` (+${fails.length - 1} lainnya)` : ""}`);
-      else if (okCount) setToast(`${okCount} perubahan stok dikirim ke Google Sheet.`);
+      if (data.pushFailed.length) setToast(`Sebagian stok tidak ditulis ke Sheet: ${data.pushFailed[0]}${data.pushFailed.length > 1 ? ` (+${data.pushFailed.length - 1} lainnya)` : ""}`);
+      else if (data.pushed) { setSheet((c) => ({ ...c, ok: true, msg: `${data.pushed} stok ditulis ke Google Sheet` })); setToast(`${data.pushed} perubahan stok dikirim ke Google Sheet.`); }
     } catch (error) {
       setToast(error instanceof Error ? error.message : "Gagal menulis ke Google Sheet.");
-    } finally { pushingRef.current = false; }
+    }
   }
-  // Setiap stok di web berubah (edit, barang keluar, impor) → tunggu sebentar lalu tulis ke sheet.
-  useEffect(() => {
-    if (!me) return;
+  /** Setiap stok di web berubah (edit, barang keluar, impor) → tunggu sebentar lalu tulis ke sheet. */
+  function schedulePush() {
     window.clearTimeout(pushTimerRef.current);
     pushTimerRef.current = window.setTimeout(() => { void pushSheet(); }, 1500);
-    return () => window.clearTimeout(pushTimerRef.current);
+  }
+  // Setelah login: muat produk & invoice dari database lebih dulu, baru sinkron dengan Google Sheet.
+  useEffect(() => {
+    if (!me) return;
+    void (async () => {
+      try { await refreshProducts(); } catch (e) { setDataReady(true); setToast(e instanceof Error ? e.message : "Gagal memuat produk dari server."); }
+      try { await refreshInvoices(); } catch { /* riwayat invoice dimuat ulang pada sinkronisasi berikutnya */ }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products, me?.id]);
-  // Sinkron saat masuk, lalu cek otomatis tiap 30 detik (hanya saat tab terlihat) dan saat tab kembali dibuka.
+  }, [me?.id]);
+  // Pindahkan data lama dari browser ini (localStorage) ke database — sekali saja per jenis data, aman diulang.
+  useEffect(() => {
+    if (!me) return;
+    const KEY_INV = "gudangsync-legacy-invoices-v1", KEY_PROD = "gudangsync-legacy-products-v1";
+    const wantInv = allow("outgoing:create"), wantProd = allow("product:write");
+    let doneInv = true, doneProd = true;
+    try { doneInv = !wantInv || localStorage.getItem(KEY_INV) === "1"; doneProd = !wantProd || localStorage.getItem(KEY_PROD) === "1"; } catch { return; }
+    if (doneInv && doneProd) return;
+    void (async () => {
+      try {
+        const readList = (key: string): Record<string, unknown>[] => { try { const v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+        const str = (v: unknown) => (typeof v === "string" ? v : "");
+        const nonNeg = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+        const invoices = doneInv ? [] : readList("gudangsync-outgoing-invoices-v1").flatMap((i) => {
+          const q = Math.round(nonNeg(i.quantity));
+          return str(i.invoiceNo) && str(i.sku) && q >= 1 ? [{ invoiceNo: str(i.invoiceNo), sku: str(i.sku), name: str(i.name), quantity: q, price: nonNeg(i.price), receiver: str(i.receiver), createdAt: str(i.createdAt) }] : [];
+        });
+        const prods = doneProd ? [] : readList("gudangsync-products-v2").flatMap((p) => str(p.sku) ? [{ sku: str(p.sku), price: nonNeg(p.price), location: str(p.location), reserved: Math.round(nonNeg(p.reserved)) }] : []);
+        if (invoices.length || prods.length) {
+          const res = await fetch("/api/legacy-import", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ invoices, products: prods }) });
+          const data = (await res.json()) as { ok: boolean; invoicesCreated?: number; productsFilled?: number };
+          if (!res.ok || !data.ok) return; // coba lagi pada kunjungan berikutnya
+          if (data.invoicesCreated) setToast(`${data.invoicesCreated} invoice lama dipindahkan ke database.`);
+          await refreshProducts().catch(() => {}); await refreshInvoices().catch(() => {});
+        }
+        if (wantInv) localStorage.setItem(KEY_INV, "1");
+        if (wantProd) localStorage.setItem(KEY_PROD, "1");
+      } catch { /* dicoba lagi pada kunjungan berikutnya */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
+  // Sinkron saat masuk, lalu cek otomatis tiap 15 detik (hanya saat tab terlihat) dan saat tab kembali dibuka.
   useEffect(() => {
     if (!me) return;
     void syncSheet({ silent: true });
@@ -234,7 +236,7 @@ export default function Home() {
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
     window.addEventListener("online", tick);
-    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("online", tick); };
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("online", tick); window.clearTimeout(pushTimerRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);
   const gResults = gq.trim() ? products.filter((p) => [p.name, p.sku, p.category].join(" ").toLowerCase().includes(gq.trim().toLowerCase())).slice(0, 6) : [];
@@ -259,20 +261,14 @@ export default function Home() {
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem("gudangsync-theme-v1");
-      const saved = localStorage.getItem("gudangsync-products-v2");
       if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
       const savedApi = localStorage.getItem("gudangsync-custom-api-v1");
       if (savedApi) setApiConfig({ name: "API Gudang Saya", baseUrl: "", productsPath: "/products", apiKey: "", authHeader: "Authorization", authPrefix: "Bearer ", mode: "pull", ...(JSON.parse(savedApi) as Partial<ApiConfig>) });
       const savedThreshold = localStorage.getItem("gudangsync-threshold-v1");
-      const savedInvoices = localStorage.getItem("gudangsync-outgoing-invoices-v1");
-      if (savedInvoices) setOutgoingInvoices(JSON.parse(savedInvoices) as OutgoingInvoice[]);
-      if (saved) setProducts(JSON.parse(saved) as Product[]);
       if (savedThreshold) setThreshold(Math.max(1, Number(savedThreshold) || 15));
     } catch { setToast("Data lokal tidak dapat dibaca."); }
   }, []);
 
-  useEffect(() => { localStorage.setItem("gudangsync-products-v2", JSON.stringify(products)); }, [products]);
-  useEffect(() => { localStorage.setItem("gudangsync-outgoing-invoices-v1", JSON.stringify(outgoingInvoices)); }, [outgoingInvoices]);
   useEffect(() => { localStorage.setItem("gudangsync-theme-v1", theme); document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { localStorage.setItem("gudangsync-threshold-v1", String(threshold)); }, [threshold]);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(""), 3200); return () => window.clearTimeout(timer); }, [toast]);
@@ -304,7 +300,7 @@ export default function Home() {
       if (!response.ok || !result.ok) throw new Error(result.message || "Permintaan API gagal.");
       if (mode === "pull" && result.products) {
         const incoming = result.products.map((item, index) => ({ ...item, id: item.id || `api-${item.sku}-${index}`, reserved: Number(item.reserved) || 0, updatedAt: item.updatedAt || new Date().toISOString() }));
-        setProducts((old) => { const bySku = new Map(old.map((p) => [p.sku.toLowerCase(), p])); for (const item of incoming) { const prev = bySku.get(item.sku.toLowerCase()); bySku.set(item.sku.toLowerCase(), { ...prev, ...item, id: prev?.id || item.id }); } return Array.from(bySku.values()); });
+        await postImport(incoming);
         setApiStatus(`${incoming.length} produk diterima dari API dan digabung berdasarkan SKU.`);
       } else if (mode === "push") setApiStatus(`${result.count ?? products.length} produk dikirim ke API.`);
       else setApiStatus(result.message || "API berhasil dihubungi.");
@@ -321,7 +317,7 @@ export default function Home() {
     if (!allow("product:write")) return;
     setEditing(product); setForm({ sku: product.sku, name: product.name, category: product.category, stock: String(product.stock), reserved: String(product.reserved), price: String(product.price), location: product.location }); setModal(true);
   }
-  function saveProduct() {
+  async function saveProduct() {
     if (!allow("product:write")) { setToast("Role Anda tidak bisa mengubah produk."); return; }
     const sku = form.sku.trim(); const name = form.name.trim();
     if (!sku || !name) { setToast("SKU dan nama produk wajib diisi."); return; }
@@ -332,13 +328,54 @@ export default function Home() {
     if (!Number.isFinite(reserved) || reserved < 0) { setToast("Stok dipesan tidak boleh kurang dari 0."); return; }
     if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) { setToast("Harga tidak boleh kosong atau kurang dari 0."); return; }
     if (products.some((p) => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== editing?.id)) { setToast("SKU sudah digunakan produk lain."); return; }
-    const product: Product = { id: editing?.id ?? crypto.randomUUID(), sku, name, category: form.category.trim() || "Umum", stock, reserved, price, location: form.location.trim() || "Gudang utama", updatedAt: new Date().toISOString() };
-    setProducts((old) => editing ? old.map((p) => p.id === editing.id ? product : p) : [product, ...old]); setModal(false); setToast(editing ? "Produk berhasil diperbarui." : "Produk berhasil ditambahkan.");
+    const payload = { sku, name, category: form.category.trim() || "Umum", stock, reserved, price, location: form.location.trim() || "Gudang utama" };
+    try {
+      const res = await fetch(editing ? `/api/products/${editing.id}` : "/api/products", { method: editing ? "PATCH" : "POST", headers: JSON_HEADERS, body: JSON.stringify(payload) });
+      const data = (await res.json()) as { ok: boolean; product?: Product; message?: string };
+      if (!res.ok || !data.ok || !data.product) throw new Error(data.message || "Gagal menyimpan produk.");
+      const saved = data.product;
+      setProducts((old) => editing ? old.map((p) => p.id === saved.id ? saved : p) : [saved, ...old]);
+      setModal(false); setToast(editing ? "Produk berhasil diperbarui." : "Produk berhasil ditambahkan."); schedulePush();
+    } catch (error) { setToast(error instanceof Error ? error.message : "Gagal menyimpan produk."); }
   }
-  function deleteProduct(product: Product) {
+  async function deleteProduct(product: Product) {
     if (!allow("product:delete")) { setToast("Hanya Owner yang bisa menghapus produk."); return; }
     if (!window.confirm(`Hapus produk ${product.name}?`)) return;
-    setProducts((old) => old.filter((p) => p.id !== product.id)); setToast("Produk dihapus.");
+    try {
+      const res = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
+      const data = (await res.json()) as { ok: boolean; message?: string };
+      if (!res.ok || !data.ok) throw new Error(data.message || "Gagal menghapus produk.");
+      setProducts((old) => old.filter((p) => p.id !== product.id)); setToast("Produk dihapus.");
+    } catch (error) { setToast(error instanceof Error ? error.message : "Gagal menghapus produk."); }
+  }
+  /** Buat invoice & kurangi stok di server (satu transaksi, aman dari stok minus saat dua petugas bersamaan). */
+  async function createOutgoing(product: Product, quantity: number, receiver: string) {
+    if (outBusyRef.current) return;
+    outBusyRef.current = true;
+    try {
+      const res = await fetch("/api/outgoing", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ productId: product.id, quantity, receiver }) });
+      const data = (await res.json()) as { ok: boolean; message?: string; invoice?: OutgoingInvoice; product?: Product };
+      if (!res.ok || !data.ok || !data.invoice) throw new Error(data.message || "Gagal membuat pengeluaran.");
+      const inv = data.invoice, updated = data.product;
+      if (updated) setProducts((old) => old.map((p) => p.id === updated.id ? updated : p));
+      setOutgoingInvoices((old) => [inv, ...old]);
+      setActiveInvoice(inv);
+      setOutgoingForm({ productId: "", quantity: "1", receiver: "" });
+      setToast("Pengeluaran berhasil. Stok telah diperbarui."); schedulePush();
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal membuat pengeluaran.");
+      void refreshProducts().catch(() => {}); // tampilkan stok terbaru dari server
+    } finally { outBusyRef.current = false; }
+  }
+  /** Kirim hasil impor (Excel / CSV / API) ke database; SKU yang sudah ada diperbarui, yang baru ditambahkan. */
+  async function postImport(list: Product[]) {
+    const clean = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+    const products = list.filter((p) => p.sku && p.name).map((p) => ({ sku: String(p.sku), name: String(p.name), category: p.category || "Umum", stock: clean(p.stock), reserved: clean(p.reserved), price: Math.max(0, Number(p.price) || 0), location: p.location || "Gudang utama" }));
+    const res = await fetch("/api/products/import", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ products }) });
+    const data = (await res.json()) as { ok: boolean; message?: string; count?: number };
+    if (!res.ok || !data.ok) throw new Error(data.message || "Gagal mengimpor ke database.");
+    await refreshProducts(); schedulePush();
+    return data.count ?? products.length;
   }
   function exportCsv() {
     if (!allow("data:export")) return;
@@ -413,15 +450,8 @@ export default function Home() {
       };
     }).filter((p): p is Product => p !== null);
     if (!mapped.length) throw new Error("Tidak ada baris produk valid di file Excel.");
-    setProducts((old) => {
-      const bySku = new Map(old.map((p) => [p.sku.toLowerCase(), p]));
-      for (const product of mapped) {
-        const existing = bySku.get(product.sku.toLowerCase());
-        bySku.set(product.sku.toLowerCase(), { ...product, id: existing?.id ?? product.id });
-      }
-      return Array.from(bySku.values());
-    });
-    setToast(`${mapped.length} produk berhasil diimpor/diperbarui dari Excel berdasarkan SKU.`);
+    const count = await postImport(mapped);
+    setToast(`${count} produk berhasil diimpor/diperbarui dari Excel berdasarkan SKU.`);
     setView("products");
   }
 
@@ -453,8 +483,8 @@ export default function Home() {
         return { id: `import-${sku}-${i}`, sku, name, category: read(["kategori", "category"], "Umum") || "Umum", stock, reserved, price, location: read(["lokasi", "location"], "Gudang utama") || "Gudang utama", updatedAt: new Date().toISOString() };
       }).filter((p): p is Product => p !== null);
       if (!mapped.length) throw new Error("Tidak ada baris produk valid yang dapat diimpor.");
-      setProducts((old) => { const bySku = new Map(old.map((p) => [p.sku.toLowerCase(), p])); for (const p of mapped) { const existing = bySku.get(p.sku.toLowerCase()); bySku.set(p.sku.toLowerCase(), { ...p, id: existing?.id ?? p.id }); } return Array.from(bySku.values()); });
-      setToast(`${mapped.length} produk berhasil diimpor/diperbarui.`); setView("products");
+      const count = await postImport(mapped);
+      setToast(`${count} produk berhasil diimpor/diperbarui.`); setView("products");
     } catch (error) { setToast(error instanceof Error ? error.message : "Gagal membaca file."); }
     finally { event.target.value = ""; }
   }
@@ -479,7 +509,7 @@ export default function Home() {
     <div className="gsearch gs-desktop"><span aria-hidden="true">⌕</span><input ref={gRef} value={gq} onChange={(e) => { setGq(e.target.value); setGOpen(true); }} onFocus={() => setGOpen(true)} onBlur={() => setGOpen(false)} onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); if (e.key === "Escape") afterSearch(); }} placeholder="Cari produk atau SKU…  ( / )" aria-label="Cari produk" />{gOpen && gq.trim() && <div className="gresults" onMouseDown={(e) => e.preventDefault()}>{resultItems()}</div>}</div>
   );
 
-  if (!me) return <main className="boot-screen"><Mascot pose="carry" size={120} /><span>Memuat…</span></main>;
+  if (!me || !dataReady) return <main className="boot-screen"><Mascot pose="carry" size={120} /><span>Memuat…</span></main>;
 
   return <MotionConfig reducedMotion={prefs.anim ? "user" : "always"}><SkinContext.Provider value={prefs.skin}><main className="app-shell" data-theme={theme}>
     <aside className={`sidebar ${mSearch && gq.trim() ? "has-results" : ""}`} style={{ "--rows": Math.max(gResults.length, 1) } as CSSProperties}>
@@ -505,12 +535,12 @@ export default function Home() {
           <div className="dashboard-grid"><section className="card table-card"><div className="card-heading"><div><h2>Produk terbaru</h2><p>Ringkasan produk dalam inventori</p></div><button className="text-btn" onClick={() => setView("products")}>Lihat semua <span>→</span></button></div><ProductTable products={[...products].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")} compact/></section><section className="card low-card"><div className="card-heading"><div><h2>Perhatian stok</h2><p>Stok tersedia di bawah batas</p></div><span className="count-badge">{lowStock.length}</span></div>{lowStock.length ? <div className="low-list">{lowStock.slice(0, 5).map((p) => <div className="low-item" key={p.id}><div className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</div><div className="low-info"><strong>{p.name}</strong><span>{p.sku}</span></div><span className="stock-warning">{fmt(p.stock - p.reserved)} unit</span></div>)}</div> : <div className="empty-state"><Mascot pose="celebrate" size={110} /><strong>Semua stok aman</strong><p>Tidak ada produk di bawah batas stok.</p></div>}<button className="secondary-btn full-btn" onClick={() => { setFilter("low"); setView("products"); }}>Periksa stok rendah <span>→</span></button></section></div>
           {(allow("data:import") || allow("data:export")) && <section className="card quick-card"><div><div className="quick-icon">⇅</div><div><h2>Kelola data inventori</h2><p>Impor dan ekspor file Excel (.xlsx) untuk memperbarui data inventori berdasarkan SKU.</p></div></div><div className="quick-actions">{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel / CSV</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div></section>}
         </>}
-        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><button className="secondary-btn sheet-btn" disabled={sheet.busy} onClick={() => void syncSheet({ force: true })} title="Samakan semua stok dengan Google Sheet sekarang">{sheet.busy ? "Menyinkron…" : "↻ Sinkron Google Sheet"}</button>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><div className={`sheet-note ${sheet.ok === false ? "bad" : ""}`}><a href={SHEET_URL} target="_blank" rel="noreferrer">Sumber: Google Sheet</a><span>{sheet.busy ? "Menyinkron…" : sheet.ok ? `${sheet.msg} · ${writableRef.current ? "dua arah" : "sheet → web saja"} · cek otomatis tiap 30 dtk · terakhir ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(sheet.at))}` : sheet.ok === false ? `Gagal sinkron — memakai data tersimpan. ${sheet.msg}` : "Memakai data tersimpan, menunggu sinkronisasi…"}</span></div><ProductTable flash={flash} products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
+        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><button className="secondary-btn sheet-btn" disabled={sheet.busy} onClick={() => void syncSheet({ force: true })} title="Samakan semua stok dengan Google Sheet sekarang">{sheet.busy ? "Menyinkron…" : "↻ Sinkron Google Sheet"}</button>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><div className={`sheet-note ${sheet.ok === false ? "bad" : ""}`}><a href={SHEET_URL} target="_blank" rel="noreferrer">Sumber: Google Sheet</a><span>{sheet.busy ? "Menyinkron…" : sheet.ok ? `${sheet.msg} · ${sheet.writable ? "dua arah" : "sheet → web saja"} · cek otomatis tiap 15 dtk · terakhir ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(sheet.at))}` : sheet.ok === false ? `Gagal sinkron — memakai data tersimpan. ${sheet.msg}` : "Memakai data tersimpan, menunggu sinkronisasi…"}</span></div><ProductTable flash={flash} products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
         {view === "outgoing" && <>
           <div className="page-heading"><div><div className="eyebrow">TRANSAKSI GUDANG</div><h1>Keluarkan Barang</h1><p>Buat bukti pengeluaran barang dan kurangi stok secara otomatis.</p></div><button className="primary-btn outgoing-top-action" type="button" onClick={() => document.getElementById("outgoing-form")?.scrollIntoView({ behavior: "smooth", block: "center" })}><span>＋</span> Buat invoice</button></div>
           <div className="outgoing-layout">
             <section className="card outgoing-form-card" id="outgoing-form"><div className="card-heading"><div><h2>Form pengeluaran</h2><p>Isi data barang dan penerima untuk membuat invoice.</p></div><span className="status-badge local"><i/> Stok otomatis</span></div>
-              <form className="outgoing-form" onSubmit={(e) => { e.preventDefault(); const product = products.find((p) => p.id === outgoingForm.productId); const quantity = Number(outgoingForm.quantity); const receiver = outgoingForm.receiver.trim(); if (!product) { setToast("Pilih produk yang akan dikeluarkan."); return; } if (!receiver) { setToast("Nama penerima wajib diisi."); return; } if (!Number.isInteger(quantity) || quantity < 1) { setToast("Jumlah barang minimal 1."); return; } const available = product.stock - product.reserved; if (quantity > available) { setToast(`Stok tersedia hanya ${fmt(Math.max(0, available))} unit.`); return; } const now = new Date(); const invoice: OutgoingInvoice = { id: `${now.getTime()}`, invoiceNo: `INV-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}-${Math.random().toString(36).slice(2,7).toUpperCase()}`, productId: product.id, sku: product.sku, name: product.name, quantity, price: product.price, receiver, createdAt: now.toISOString() }; setProducts((old) => old.map((p) => p.id === product.id ? { ...p, stock: p.stock - quantity, updatedAt: now.toISOString() } : p)); setOutgoingInvoices((old) => [invoice, ...old]); setActiveInvoice(invoice); setOutgoingForm({ productId: "", quantity: "1", receiver: "" }); setToast("Pengeluaran berhasil. Stok telah diperbarui."); }}>
+              <form className="outgoing-form" onSubmit={(e) => { e.preventDefault(); const product = products.find((p) => p.id === outgoingForm.productId); const quantity = Number(outgoingForm.quantity); const receiver = outgoingForm.receiver.trim(); if (!product) { setToast("Pilih produk yang akan dikeluarkan."); return; } if (!receiver) { setToast("Nama penerima wajib diisi."); return; } if (!Number.isInteger(quantity) || quantity < 1) { setToast("Jumlah barang minimal 1."); return; } const available = product.stock - product.reserved; if (quantity > available) { setToast(`Stok tersedia hanya ${fmt(Math.max(0, available))} unit.`); return; } void createOutgoing(product, quantity, receiver); }}>
                 <label>Nama produk / SKU <b>*</b><select required value={outgoingForm.productId} onChange={(e) => setOutgoingForm({ ...outgoingForm, productId: e.target.value })}><option value="">Pilih produk</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.sku}</option>)}</select></label>
                 {(() => { const selected = products.find((p) => p.id === outgoingForm.productId); return selected ? <div className="outgoing-product-preview"><div><span>SKU</span><strong>{selected.sku}</strong></div><div><span>Stok tersedia</span><strong>{fmt(Math.max(0, selected.stock - selected.reserved))} unit</strong></div><div><span>Harga satuan</span><strong>{money(selected.price)}</strong></div></div> : <div className="outgoing-product-hint">Pilih produk untuk melihat SKU, stok tersedia, dan harga satuan.</div>; })()}
                 <label>Jumlah barang <b>*</b><input type="number" min="1" step="1" required value={outgoingForm.quantity} onChange={(e) => setOutgoingForm({ ...outgoingForm, quantity: e.target.value })} onKeyDown={(e) => { if (["-", "e", "E", "."].includes(e.key)) e.preventDefault(); }}/></label>
@@ -527,7 +557,7 @@ export default function Home() {
         {view === "users" && allow("users:manage") && <><div className="page-heading"><div><div className="eyebrow">AKSES & KEAMANAN</div><h1>Pengguna</h1><p>Kelola akun dan role. Hanya Owner yang bisa membuka halaman ini.</p></div></div><UsersPanel onToast={setToast}/></>}
         {view === "settings" && <><div className="page-heading"><div><div className="eyebrow">PREFERENSI APLIKASI</div><h1>Pengaturan</h1><p>Atur batas stok dan pengelolaan data lokal.</p></div></div><section className="card settings-card"><div className="settings-heading"><div><h2>Tampilan aplikasi</h2><p>Pilih tampilan yang nyaman untuk siang atau malam. Pilihan tersimpan di perangkat ini.</p></div><div className="theme-switch" role="group" aria-label="Pilih tema"><button type="button" className={theme === "light" ? "selected" : ""} onClick={() => setTheme("light")} aria-pressed={theme === "light"}><span>☀</span> Light</button><button type="button" className={theme === "dark" ? "selected" : ""} onClick={() => setTheme("dark")} aria-pressed={theme === "dark"}><span>☾</span> Dark</button></div></div><div className="settings-divider"/><div className="settings-heading"><div><h2>Batas stok hampir habis</h2><p>Produk akan ditandai jika stok tersedia sama dengan atau di bawah angka ini.</p></div><input className="threshold-input" type="number" min="1" max="100000" disabled={!allow("settings:threshold")} value={threshold} onChange={(e) => setThreshold(Math.max(1, Number(e.target.value) || 1))}/></div><div className="settings-divider"/><div className="settings-heading"><div><h2>Penyimpanan data</h2><p>Data produk saat ini disimpan di penyimpanan lokal browser ini. Data belum tersimpan di server.</p></div><span className="status-badge local"><i/> Lokal</span></div><div className="settings-actions">{allow("data:export") && <button className="secondary-btn" onClick={exportCsv}>↓ Cadangkan data ke CSV</button>}{allow("product:delete") && <button className="danger-btn" onClick={() => { if (window.confirm("Hapus semua produk dari penyimpanan lokal? Pastikan data sudah dicadangkan.")) { setProducts([]); setToast("Semua data produk lokal telah dihapus."); } }}>Hapus semua produk</button>}</div>{!allow("data:export") && <div className="locked-note">Role {roleLabel} tidak bisa mencadangkan atau menghapus data produk, dan tidak bisa mengubah batas stok.</div>}</section><section className="card settings-card"><h2>Notifikasi browser</h2><p>Fitur notifikasi perangkat memerlukan konfigurasi server dan autentikasi. Pengaturan ini tidak diperlukan untuk mengelola stok lokal.</p><button className="secondary-btn" onClick={() => setToast("Notifikasi dapat dikonfigurasi setelah autentikasi dan server tersedia.")}>Lihat status notifikasi</button></section></>}
       </div>
-      <footer className="main-footer"><span>© 2026 GudangSync</span><span>Manajemen inventori sederhana <b>•</b> Mode lokal</span></footer>
+      <footer className="main-footer"><span>© 2026 GudangSync</span><span>Manajemen inventori <b>•</b> Data tersimpan di server</span></footer>
     </section>
     <input ref={fileRef} className="hidden-file" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onChange={importCsv}/>
     {toast && <div className="toast" role="status"><span>✓</span>{toast}<button onClick={() => setToast("")} aria-label="Tutup notifikasi">×</button></div>}

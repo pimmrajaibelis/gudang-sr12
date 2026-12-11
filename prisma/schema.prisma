@@ -91,6 +91,7 @@ model Notification {
   @@index([userId, createdAt])
 }
 
+/// Tabel lama untuk notifikasi stok. Digantikan oleh Product; dibiarkan agar migrasi tidak menghapus data.
 model StockItem {
   id             String   @id @default(cuid())
   sku            String   @unique
@@ -124,4 +125,47 @@ model SyncJob {
   createdAt   DateTime @default(now())
 
   @@index([completedAt, availableAt])
+}
+
+/// Produk & stok. Database adalah sumber kebenaran; Google Sheet disinkronkan lewat src/lib/sheet-sync.ts.
+model Product {
+  id         String   @id @default(cuid())
+  sku        String   @unique @db.VarChar(100)
+  name       String   @db.VarChar(300)
+  category   String   @default("Umum") @db.VarChar(120)
+  stock      Int      @default(0)
+  reserved   Int      @default(0)
+  price      Float    @default(0)
+  location   String   @default("Gudang utama") @db.VarChar(120)
+  /// Urutan tampil (mengikuti urutan baris di Google Sheet). 0 = dibuat dari web, tampil paling atas.
+  position   Int      @default(0)
+  /// Stok terakhir yang diketahui ada di Google Sheet. null = produk ini bukan dari sheet.
+  sheetStock Int?
+  /// Harga terakhir yang dibaca dari kolom HARGA di Google Sheet.
+  sheetPrice Float?
+  createdAt  DateTime @default(now())
+  /// Diisi manual (bukan @updatedAt) supaya perubahan baseline sheet tidak ikut mengubah "Diperbarui".
+  updatedAt  DateTime @default(now())
+  invoices   OutgoingInvoice[]
+
+  @@index([position])
+}
+
+/// Bukti pengeluaran barang. sku & name disalin agar invoice tetap utuh walau produknya dihapus.
+model OutgoingInvoice {
+  id            String   @id @default(cuid())
+  invoiceNo     String   @unique @db.VarChar(40)
+  productId     String?
+  sku           String   @db.VarChar(100)
+  name          String   @db.VarChar(300)
+  quantity      Int
+  price         Float
+  receiver      String   @db.VarChar(120)
+  createdById   String?
+  createdByName String?  @db.VarChar(120)
+  createdAt     DateTime @default(now())
+  product       Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([productId])
 }
