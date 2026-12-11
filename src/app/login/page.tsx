@@ -3,7 +3,7 @@
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
-import QrLoginPanel from "../../components/QrLoginPanel";
+import QrPocket from "../../components/QrPocket";
 import Mascot, { DEFAULT_SKIN, SKINS, type Pose } from "../../components/Mascot";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
@@ -62,7 +62,6 @@ export default function LoginPage() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [shake, setShake] = useState(0);
   const [skin, setSkin] = useState<string>(DEFAULT_SKIN);
-  const [mode, setMode] = useState<"password" | "qr">("password");
   const [nextPath, setNextPath] = useState("");
 
   // Panel geser: tertutup = layar sambutan menutupi kartu; terbuka = form tampil.
@@ -196,16 +195,6 @@ export default function LoginPage() {
               <p>Masuk dengan akun perusahaan untuk melanjutkan ke dashboard.</p>
             </div>
 
-            {!nextPath && (
-              <div className="lg-tabs" role="tablist" aria-label="Cara masuk">
-                <button type="button" role="tab" aria-selected={mode === "password"} className={mode === "password" ? "on" : ""} onClick={() => { setMode("password"); setPhase("idle"); }}>Email &amp; Password</button>
-                <button type="button" role="tab" aria-selected={mode === "qr"} className={mode === "qr" ? "on" : ""} onClick={() => { setMode("qr"); setError(""); setPhase("idle"); }}>Scan QR</button>
-              </div>
-            )}
-            {mode === "qr" && !nextPath ? (
-              <QrLoginPanel remember={remember} onRememberChange={setRemember} onPhase={setPhase} onDone={goNext} />
-            ) : (
-              <>
             <label className="lg-field">
               <span>Email</span>
               <div className="lg-input">
@@ -240,8 +229,6 @@ export default function LoginPage() {
             </button>
 
             <p className="lg-help">Lupa password? Hubungi administrator gudang.</p>
-              </>
-            )}
           </form>
 
           <p className="lg-foot">© 2026 GudangSync</p>
@@ -287,6 +274,9 @@ export default function LoginPage() {
             <Scene pose={POSE[phase]} skin={skin} onPick={pickSkin} size={200} />
           </div>
         </aside>
+
+        {/* QR masuk: terselip di tepi kartu, ditarik keluar saat diketuk (hanya di komputer) */}
+        {!nextPath && <QrPocket remember={remember} onRememberChange={setRemember} onPhase={setPhase} onDone={goNext} disabled={busy} />}
       </div>
     </main>
   );

@@ -7,6 +7,7 @@ import "./mascot.css";
 import "./leaves.css";
 import "./finance.css";
 import "./mobile-nav.css";
+import "./qr-pocket.css";
 
 export const metadata: Metadata = {
   title: "Sistem Gudang SR12",

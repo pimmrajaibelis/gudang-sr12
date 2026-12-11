@@ -1,0 +1,67 @@
+/* ===== Kantong Resi: QR login terselip setengah di tepi kartu, ditarik keluar saat diketuk ===== */
+
+/* Kantong plastik (menempel di tepi kanan kartu; sebagian terpotong tepi kartu = "terselip") */
+.qp-pocket{position:absolute;right:-30px;bottom:88px;z-index:4;width:140px;height:106px;padding:0;border:0;background:none;color:#2f4a3c;font:inherit;text-align:left;cursor:pointer;transform:rotate(-5deg);transform-origin:90% 100%;transition:transform .4s cubic-bezier(.2,.9,.3,1.2);-webkit-tap-highlight-color:transparent}
+.qp-pocket:hover,.qp-pocket:focus-visible{transform:translate(-14px,-3px) rotate(-3deg)}
+.qp-pocket:focus-visible{outline:3px solid #fff;outline-offset:5px;border-radius:18px}
+.qp-pocket:disabled{opacity:.55;cursor:not-allowed}
+.qp-back{position:absolute;inset:0;border-radius:16px;background:#ffffff2e;border:1.5px solid #ffffff7a;box-shadow:0 16px 28px rgba(18,42,30,.3)}
+
+/* Resi kecil yang menyembul dari kantong (hanya separuh atas QR yang terlihat) */
+.qp-slip{position:absolute;left:8px;top:-34px;width:100px;height:122px;padding:7px;border-radius:12px;background:#fffdf8;box-shadow:0 5px 14px rgba(18,42,30,.3);transform:rotate(2deg);transition:transform .45s cubic-bezier(.2,.9,.3,1.25),opacity .18s ease;animation:qpPeek 4s ease-in-out 1.4s infinite}
+.qp-slip::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:15px;margin-left:-23px;background:#f6c9a8d6;box-shadow:0 1px 3px #0000001f;transform:rotate(-5deg)}
+.qp-slip svg{display:block;width:100%;height:auto;border-radius:6px}
+.qp-pocket:hover .qp-slip,.qp-pocket:focus-visible .qp-slip{animation:none;transform:translateY(-18px) rotate(0)}
+.qp-pocket[data-open] .qp-slip{animation:none;opacity:0;transform:translateY(46px) scale(.86)}
+
+/* Plastik depan: menutupi separuh bawah resi + tulisan petunjuk */
+.qp-front{position:absolute;left:0;right:0;top:26px;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 16px;border-radius:12px 12px 16px 16px;background:#fffdf8d1;border:1.5px solid #ffffffb3;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 -4px 10px rgba(18,42,30,.12)}
+.qp-front b{font-family:'Fredoka',sans-serif;font-size:15px;letter-spacing:.4px;color:#2f4a3c}
+.qp-front em{font-style:normal;font-size:11.5px;font-weight:800;color:#527a62}
+.qp-front i{font-style:normal;display:inline-block;transition:transform .3s}
+.qp-pocket:hover .qp-front i{transform:translate(2px,-2px)}
+@keyframes qpPeek{0%,72%,100%{transform:translateY(0) rotate(2deg)}80%{transform:translateY(-10px) rotate(-1deg)}90%{transform:translateY(-3px) rotate(1.5deg)}}
+
+/* Resi besar yang ditarik keluar */
+.qp-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(22,42,32,.52);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:qpFade .3s ease both}
+.qp-backdrop.closing{animation:qpFadeOut .36s ease both}
+/* Kertas resi selalu krem (seperti kertas asli) walau tema gelap: warna di dalamnya dikunci */
+.qp-label{--ink:#3a3532;--muted:#8b8178;--line:#eadfca;--surface:#fffdf8;--surface-soft:#f6efe1;--field:#fffdf8;--field-line:#d9cdb4;position:relative;width:min(380px,100%);border-radius:22px;background:#fffdf8;color:var(--ink);box-shadow:0 40px 90px rgba(10,30,20,.5),0 0 0 1px #0000000f;animation:qpOut .62s cubic-bezier(.2,.9,.25,1.04) both}
+.qp-backdrop.closing .qp-label{animation:qpIn .36s cubic-bezier(.5,0,.85,.45) both}
+.qp-inner{max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;padding:26px 28px 22px;border-radius:22px}
+@keyframes qpOut{from{opacity:.15;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(-6deg)}55%{opacity:1}to{opacity:1;transform:none}}
+@keyframes qpIn{to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(-6deg)}}
+@keyframes qpFade{from{opacity:0}to{opacity:1}}
+@keyframes qpFadeOut{to{opacity:0}}
+
+.qp-tape{position:absolute;z-index:2;width:84px;height:24px;pointer-events:none;box-shadow:0 2px 5px #00000026}
+.qp-tape.a{top:-6px;left:-28px;background:#f6c9a8e0;transform:rotate(-38deg)}
+.qp-tape.b{top:-6px;right:-28px;background:#cfe8dce0;transform:rotate(38deg)}
+.qp-close{position:absolute;top:12px;right:12px;z-index:4;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:#f6efe1;color:#6f655b;font-size:20px;line-height:1;cursor:pointer;transition:background .2s,transform .2s}
+.qp-close:hover{background:#eadfca;transform:rotate(90deg)}
+.qp-head{display:flex;align-items:center;gap:12px;padding-right:36px}
+.qp-logo{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:#527a62;color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:14px;box-shadow:0 3px 0 #3d5d4a}
+.qp-head strong{display:block;font-family:'Fredoka',sans-serif;font-size:19px;line-height:1.1;color:var(--ink)}
+.qp-head small{display:block;margin-top:3px;font-size:9.5px;letter-spacing:1.6px;font-weight:800;color:var(--muted)}
+.qp-perf{position:relative;margin:16px -8px 18px;border-top:2px dashed #d9cdb4}
+.qp-perf span{position:absolute;top:-11px;left:14px;padding:0 6px;background:#fffdf8;color:#b8a98f;font-size:14px;line-height:1}
+.qp-bars{height:26px;margin-top:14px;border-radius:3px;opacity:.8;background:repeating-linear-gradient(90deg,#3a3532 0 2px,transparent 2px 4px,#3a3532 4px 5px,transparent 5px 8px,#3a3532 8px 11px,transparent 11px 13px,#3a3532 13px 14px,transparent 14px 17px)}
+
+/* QR besar: bingkai pemindai di empat sudut + garis laser yang menyapu (gaya kasir gudang) */
+.qp-label .qr-box{width:min(236px,64vw);height:min(236px,64vw);box-shadow:none}
+.qp-label .qr-box::before{content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;background:
+  linear-gradient(#527a62,#527a62) left top/24px 3px no-repeat,linear-gradient(#527a62,#527a62) left top/3px 24px no-repeat,
+  linear-gradient(#527a62,#527a62) right top/24px 3px no-repeat,linear-gradient(#527a62,#527a62) right top/3px 24px no-repeat,
+  linear-gradient(#527a62,#527a62) left bottom/24px 3px no-repeat,linear-gradient(#527a62,#527a62) left bottom/3px 24px no-repeat,
+  linear-gradient(#527a62,#527a62) right bottom/24px 3px no-repeat,linear-gradient(#527a62,#527a62) right bottom/3px 24px no-repeat}
+.qp-label .qr-box[data-view="ready"]::after{content:"";position:absolute;left:10px;right:10px;top:12px;height:2px;z-index:0;pointer-events:none;border-radius:2px;background:linear-gradient(90deg,transparent,#e5523c 22%,#ff8a70 50%,#e5523c 78%,transparent);box-shadow:0 0 9px 1px #e5523c73;animation:qpLaser 2.6s ease-in-out infinite}
+.qp-label .qr-over{z-index:1}
+@keyframes qpLaser{0%{top:12px;opacity:0}10%{opacity:.8}50%{top:calc(100% - 14px)}90%{opacity:.8}100%{top:12px;opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  .qp-slip{animation:none}
+  .qp-label,.qp-backdrop,.qp-backdrop.closing,.qp-backdrop.closing .qp-label{animation-duration:.01s}
+  .qp-label .qr-box[data-view="ready"]::after{animation:none;opacity:.7}
+}
+/* QR dipakai di komputer; di HP kantong disembunyikan (memindai layar HP sendiri tidak berguna) */
+@media(max-width:900px){.qp-pocket,.qp-backdrop{display:none}}
