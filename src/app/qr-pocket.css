@@ -65,3 +65,6 @@
 }
 /* QR dipakai di komputer; di HP kantong disembunyikan (memindai layar HP sendiri tidak berguna) */
 @media(max-width:900px){.qp-pocket,.qp-backdrop{display:none}}
+
+.qp-logo{background:#fbf5ea;box-shadow:0 3px 0 #3d5d4a,inset 0 0 0 1.5px #527a62}
+.qp-logo img{display:block;width:26px;height:26px;object-fit:contain}

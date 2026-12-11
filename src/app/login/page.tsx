@@ -4,10 +4,9 @@ import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, u
 import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
-import Mascot, { DEFAULT_SKIN, SKINS, type Pose } from "../../components/Mascot";
+import SrDoodle from "../../components/SrDoodle";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
-const POSE: Record<Phase, Pose> = { idle: "wave", typing: "check", loading: "carry", error: "warn", success: "celebrate" };
 
 const svg = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const Icon = {
@@ -22,32 +21,11 @@ const Icon = {
   back: <svg viewBox="0 0 24 24" {...svg} strokeWidth={2.2} width="14" height="14"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>,
 };
 
-const Spark = ({ className }: { className: string }) => (
-  <svg className={`lg-spark ${className}`} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.8 5.6 4.4 9.2 10 10-5.6.8-9.2 4.4-10 10-.8-5.6-4.4-9.2-10-10C5.6 9.2 9.2 5.6 10 0Z" fill="currentColor" /></svg>
-);
-
 const Shapes = () => (
   <>
     <span className="lg-shape ring s1" /><span className="lg-shape sq s2" /><span className="lg-shape sq s3" /><span className="lg-shape ring s4" />
   </>
 );
-
-/** Panggung maskot: karakter besar beranimasi (klik untuk aksi khas) + pilihan lima karakter. */
-function Scene({ pose, skin, onPick, size }: { pose: Pose; skin: string; onPick: (id: string) => void; size: number }) {
-  return (
-    <div className="lg-scene">
-      <Spark className="a" /><Spark className="b" /><Spark className="c" />
-      <Mascot key={skin} pose={pose} skin={skin} size={size} title="Klik aku!" />
-      <div className="lg-pick" role="group" aria-label="Pilih maskot">
-        {SKINS.map((k) => (
-          <button key={k.id} type="button" className={k.id === skin ? "on" : ""} onClick={() => onPick(k.id)} aria-label={k.label} aria-pressed={k.id === skin} title={k.label}>
-            <Mascot skin={k.id} size={34} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const FEATURES = ["Pantau stok secara real-time", "Catat barang masuk dan keluar", "Laporan tersusun otomatis"];
 
@@ -61,7 +39,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [shake, setShake] = useState(0);
-  const [skin, setSkin] = useState<string>(DEFAULT_SKIN);
   const [nextPath, setNextPath] = useState("");
 
   // Panel geser: tertutup = layar sambutan menutupi kartu; terbuka = form tampil.
@@ -79,23 +56,10 @@ export default function LoginPage() {
     } catch {}
   }, []);
   useEffect(() => {
-    try {
-      const sk = JSON.parse(localStorage.getItem("gudangsync-prefs-v1") || "{}").skin;
-      if (SKINS.some((k) => k.id === sk)) setSkin(sk);
-    } catch {}
-  }, []);
-  useEffect(() => {
     const n = new URLSearchParams(window.location.search).get("next") ?? "";
     if (n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) setNextPath(n);
   }, []);
   const goNext = useCallback(() => { window.setTimeout(() => { window.location.href = nextPath || "/"; }, 650); }, [nextPath]);
-  const pickSkin = (id: string) => {
-    setSkin(id);
-    try {
-      const prefs = JSON.parse(localStorage.getItem("gudangsync-prefs-v1") || "{}");
-      localStorage.setItem("gudangsync-prefs-v1", JSON.stringify({ ...prefs, skin: id }));
-    } catch {}
-  };
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("gudangsync-theme-v1", theme); } catch {}
@@ -185,7 +149,7 @@ export default function LoginPage() {
         {/* Form (tersembunyi sampai panel dibuka) */}
         <section className="lg-formside" aria-hidden={!open}>
           <div className="lg-formtop">
-            <div className="lg-brand"><span className="lg-logo">SR</span><div><strong>Gudang SR12</strong><small>MANAJEMEN STOK</small></div></div>
+            <div className="lg-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
             <button type="button" className="lg-back" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
           </div>
 
@@ -253,14 +217,14 @@ export default function LoginPage() {
           {/* Layar sambutan (saat tertutup) */}
           <div className="lg-cover" aria-hidden={open}>
             <Shapes />
-            <div className="lg-cover-brand"><span className="lg-logo">SR</span><div><strong>Gudang SR12</strong><small>MANAJEMEN STOK</small></div></div>
+            <div className="lg-cover-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa-white.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
             <div className="lg-cover-text">
               <h1>Stok rapi,<br />kerja jadi tenang.</h1>
               <p>Pantau stok, catat barang masuk dan keluar, serta kelola gudang dalam satu tempat.</p>
               <button type="button" className="lg-enter" onClick={reveal}>Masuk {Icon.arrow}</button>
               <p className="lg-hint">{Icon.arrow} Atau tarik panel ini ke kanan</p>
             </div>
-            <Scene pose={POSE[phase]} skin={skin} onPick={pickSkin} size={268} />
+            <SrDoodle />
           </div>
 
           {/* Ringkasan (saat form terbuka) */}
@@ -271,7 +235,7 @@ export default function LoginPage() {
             <ul className="lg-feats">
               {FEATURES.map((f) => <li key={f}><i>{Icon.check}</i>{f}</li>)}
             </ul>
-            <Scene pose={POSE[phase]} skin={skin} onPick={pickSkin} size={200} />
+            <SrDoodle className="sm" />
           </div>
         </aside>
 

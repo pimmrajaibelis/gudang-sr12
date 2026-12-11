@@ -96,7 +96,7 @@ export default function QrPocket({ remember, onRememberChange, onPhase, onDone, 
             <button ref={closeRef} type="button" className="qp-close" onClick={closeLabel} aria-label="Tutup QR Code">×</button>
             <div className="qp-inner">
               <header className="qp-head">
-                <span className="qp-logo">SR</span>
+                <span className="qp-logo"><img src="/brand/mark.png" alt="SR12 Khalifa" width={26} height={26} /></span>
                 <div><strong id="qp-title">QR Code</strong><small>GUDANG SR12 · LOGIN QR</small></div>
               </header>
               <div className="qp-perf" aria-hidden="true"><span>✂</span></div>

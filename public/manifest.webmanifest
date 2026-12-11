@@ -1,10 +1,13 @@
 {
-  "name": "GudangSync",
-  "short_name": "GudangSync",
+  "name": "SR12 Khalifa · Gudang",
+  "short_name": "SR12 Gudang",
   "description": "Manajemen stok gudang terintegrasi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f7fb",
-  "theme_color": "#172554",
-  "icons": []
+  "background_color": "#fbf5ea",
+  "theme_color": "#527a62",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

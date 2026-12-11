@@ -108,3 +108,7 @@ html[data-calm="on"] .mc *{animation-duration:.01ms!important;animation-iteratio
 .mc-play[data-ch="pemancing"] .a-bucket{animation:mc-a-bucket 1.5s ease-in-out both}
 .mc-play[data-ch="petani"] .a-fork{animation:mc-a-fork 1.6s ease-in-out both}
 .mc-play[data-ch="petani"] .a-crate{animation:mc-a-crate 1.6s ease-in-out both}
+
+/* Jas: titik potong badan di bawah ujung jas (celana) supaya tidak ada bagian jas yang terbelah, napas hanya vertikal */
+@keyframes mc-breathe-jas{0%,100%{transform:scale(1,1)}50%{transform:scale(1,1.024)}}
+.mc[data-ch="jas"] .mc-upbox{animation-name:mc-breathe-jas}

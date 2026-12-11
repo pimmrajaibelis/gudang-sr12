@@ -164,3 +164,9 @@ html[data-theme="dark"] .api-form-grid input,html[data-theme="dark"] .form-grid 
 html[data-theme="dark"] .skin.on{background:var(--blue-soft)}
 .swatch-label small{font-weight:600;color:var(--muted)}
 @media(max-width:760px){.skin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Tombol Keluar ada di panel profil */
+.ptab-logout{color:#b4503f;font-weight:800}
+.ptab-logout:hover{background:#f6e3de;color:#9a3d2e}
+html[data-theme="dark"] .ptab-logout{color:#f0a393}
+html[data-theme="dark"] .ptab-logout:hover{background:#3a2622;color:#ffc2b5}

@@ -196,3 +196,12 @@ input:focus,select:focus,textarea:focus{outline:none}
 @media print{body *{visibility:hidden!important}.invoice-paper,.invoice-paper *{visibility:visible!important}.invoice-paper{position:absolute!important;left:0!important;top:0!important;width:100%!important;border:0!important;border-radius:0!important;padding:12mm!important;box-shadow:none!important}.invoice-backdrop,.invoice-modal{position:static!important;display:block!important;max-height:none!important;width:100%!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:white!important}.invoice-toolbar,.invoice-bottom-actions{display:none!important}@page{size:A4;margin:10mm}}
 
 .outgoing-top-action{white-space:nowrap;align-self:center}.outgoing-submit{min-height:48px;font-weight:750;box-shadow:0 8px 20px #3158dc22;transition:transform .18s ease,box-shadow .18s ease}.outgoing-submit:hover{transform:translateY(-1px);box-shadow:0 12px 24px #3158dc30}@media(max-width:600px){.outgoing-top-action{width:100%;justify-content:center}.page-heading:has(.outgoing-top-action){align-items:stretch;flex-direction:column;gap:14px}}@media(prefers-reduced-motion:reduce){.outgoing-submit{transition:none}.outgoing-submit:hover{transform:none}}
+
+/* Logo SR12 KHALIFA */
+.brand-logo-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.brand-logo{display:block;height:30px;width:auto;max-width:100%;object-fit:contain;object-position:left center}
+html[data-theme="dark"] .brand-logo,html[data-theme="dark"] .invoice-logo{filter:brightness(0) invert(.93)}
+.invoice-brand{display:flex;align-items:center}
+.invoice-logo{display:block;height:34px;width:auto;max-width:100%}
+@media print{.invoice-logo{filter:none!important}}
+.brand-logo-wrap{flex:1 1 auto}
