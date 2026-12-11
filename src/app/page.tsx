@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import Mascot, { SkinContext, SKINS } from "../components/Mascot";
+import Mascot, { SkinContext, SKINS, DEFAULT_SKIN } from "../components/Mascot";
 import ProfileAvatar, { AVATARS } from "../components/MascotAvatar";
 import { MotionConfig } from "framer-motion";
 import UsersPanel from "../components/UsersPanel";
@@ -36,7 +36,7 @@ export default function Home() {
   const [pw, setPw] = useState({ current: "", next: "", again: "" });
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("unauth"); return r.json(); })
-      .then((d: { user: { id: string; email: string; name: string | null; role: Role } }) => { setMe(d.user); setProfile((cur) => ({ ...cur, name: cur.name || d.user.name || "", email: cur.email || d.user.email })); })
+      .then((d: { user: { id: string; email: string; name: string | null; role: Role } }) => { setMe(d.user); })
       .catch(() => { window.location.href = "/login"; });
   }, []);
   useEffect(() => { if (me && !canView(me.role, view)) setView("dashboard"); }, [me, view]);
@@ -63,12 +63,37 @@ export default function Home() {
   const [mSearch, setMSearch] = useState(false);
   const swatchColors = ["#f6c9a8", "#cfe8dc", "#cfe0ee", "#f3d98b", "#e9b8c6"];
   const initialsOf = (n: string) => (n.trim() || "GS").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  useEffect(() => { try {
-    const sp = localStorage.getItem("gudangsync-profile-v1"); if (sp) setProfile((cur) => ({ ...cur, ...JSON.parse(sp) }));
-    const pp = localStorage.getItem("gudangsync-prefs-v1"); if (pp) { const q = { ...DEFAULT_PREFS, ...JSON.parse(pp) }; setPrefs(q); if (["products", "outgoing", "finance", "sync", "settings"].includes(q.startView)) setView(q.startView as View); }
-  } catch {} }, []);
+  // Profil & preferensi disimpan PER AKUN (kunci diberi id user) agar akun baru tidak mewarisi nama/maskot akun lain di browser yang sama.
+  const profileKey = (id: string) => `gudangsync-profile-v1:${id}`;
+  const prefsKey = (id: string) => `gudangsync-prefs-v1:${id}`;
+  const GLOBAL_PREFS_KEY = "gudangsync-prefs-v1"; // pilihan maskot terakhir (dipakai juga oleh halaman login sebelum tahu siapa user-nya)
+  const accountName = (u: { name: string | null; email: string }) => (u.name && u.name.trim()) || u.email.split("@")[0];
+  const readJson = (k: string): Record<string, unknown> | null => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as Record<string, unknown>) : null; } catch { return null; } };
+  // Maskot yang dipilih di halaman login langsung terlihat (sebelum data akun selesai dimuat).
+  const [skinReady, setSkinReady] = useState(false);
+  useEffect(() => { const g = readJson(GLOBAL_PREFS_KEY); const sk = g && typeof g.skin === "string" ? g.skin : null; if (sk && SKINS.some((k) => k.id === sk)) setPrefs((cur) => ({ ...cur, skin: sk })); setSkinReady(true); }, []);
+  useEffect(() => {
+    if (!me) return;
+    const saved = readJson(profileKey(me.id));
+    const legacy = readJson("gudangsync-profile-v1");
+    // Profil lama (satu kunci untuk semua akun) hanya dipakai jika emailnya cocok dengan akun ini.
+    const legacyMine = !saved && legacy && typeof legacy.email === "string" && legacy.email.trim().toLowerCase() === me.email.toLowerCase() ? legacy : null;
+    const base = { ...DEFAULT_PROFILE, ...(saved ?? legacyMine ?? {}) } as Profile;
+    setProfile({ ...base, name: (base.name || "").trim() || accountName(me), email: me.email, role: ROLE_META[me.role].label });
+    const savedPrefs = readJson(prefsKey(me.id));
+    const globalPrefs = readJson(GLOBAL_PREFS_KEY);
+    const q = { ...DEFAULT_PREFS, ...(savedPrefs ?? {}) } as Prefs;
+    const picked = globalPrefs && typeof globalPrefs.skin === "string" ? globalPrefs.skin : null;
+    if (picked && SKINS.some((k) => k.id === picked)) q.skin = picked; // pilihan maskot terakhir (login / Profil) yang dipakai
+    else if (!SKINS.some((k) => k.id === q.skin)) q.skin = DEFAULT_SKIN;
+    try { localStorage.setItem(GLOBAL_PREFS_KEY, JSON.stringify({ ...(globalPrefs ?? {}), skin: q.skin })); } catch {} // halaman login berikutnya menampilkan maskot yang sama
+    setPrefs(q);
+    try { localStorage.setItem(prefsKey(me.id), JSON.stringify(q)); } catch {}
+    if (["products", "outgoing", "finance", "sync", "settings"].includes(q.startView)) setView(q.startView as View);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
   useEffect(() => { const d = document.documentElement.dataset; d.calm = prefs.anim ? "off" : "on"; d.deco = prefs.deco ? "on" : "off"; d.toast = prefs.toast ? "on" : "off"; d.mascot = prefs.mascot ? "on" : "off"; }, [prefs]);
-  const updatePrefs = (patch: Partial<Prefs>) => setPrefs((cur) => { const n = { ...cur, ...patch }; try { localStorage.setItem("gudangsync-prefs-v1", JSON.stringify(n)); } catch {} return n; });
+  const updatePrefs = (patch: Partial<Prefs>) => setPrefs((cur) => { const n = { ...cur, ...patch }; try { if (me) localStorage.setItem(prefsKey(me.id), JSON.stringify(n)); if (patch.skin) localStorage.setItem(GLOBAL_PREFS_KEY, JSON.stringify({ ...(readJson(GLOBAL_PREFS_KEY) ?? {}), skin: patch.skin })); } catch {} return n; });
   const randomAvatar = () => setProfileDraft((d) => ({ ...d, avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)].id }));
   const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
@@ -77,7 +102,7 @@ export default function Home() {
     img.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 160; const x = c.getContext("2d"); const m = Math.min(img.width, img.height); x?.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 160, 160); setProfileDraft((d) => ({ ...d, avatar: "photo", photo: c.toDataURL("image/jpeg", 0.85) })); URL.revokeObjectURL(url); };
     img.src = url;
   };
-  const resetProfile = () => { try { localStorage.removeItem("gudangsync-profile-v1"); } catch {} setProfile(DEFAULT_PROFILE); setProfileDraft(DEFAULT_PROFILE); setToast("Data profil di perangkat ini dihapus."); };
+  const resetProfile = () => { if (!me) return; try { localStorage.removeItem(profileKey(me.id)); } catch {} const fresh = { ...DEFAULT_PROFILE, name: accountName(me), email: me.email, role: roleLabel }; setProfile(fresh); setProfileDraft(fresh); setToast("Data profil di perangkat ini dihapus."); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) { e.preventDefault(); if (window.matchMedia("(max-width:760px)").matches) setMSearch(true); else gRef.current?.focus(); } };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
@@ -241,7 +266,7 @@ export default function Home() {
   }, [me?.id]);
   const gResults = gq.trim() ? products.filter((p) => [p.name, p.sku, p.category].join(" ").toLowerCase().includes(gq.trim().toLowerCase())).slice(0, 6) : [];
   const openProfile = () => { setProfileDraft(profile); setProfileModal(true); };
-  const saveProfile = () => { const np = { ...profileDraft, name: profileDraft.name.trim(), role: roleLabel }; setProfile(np); try { localStorage.setItem("gudangsync-profile-v1", JSON.stringify(np)); } catch {} setProfileModal(false); setToast("Profil diperbarui."); };
+  const saveProfile = () => { if (!me) return; const np = { ...profileDraft, name: profileDraft.name.trim() || accountName(me), email: me.email, role: roleLabel }; setProfile(np); try { localStorage.setItem(profileKey(me.id), JSON.stringify(np)); } catch {} setProfileModal(false); setToast("Profil diperbarui."); };
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -509,7 +534,7 @@ export default function Home() {
     <div className="gsearch gs-desktop"><span aria-hidden="true">⌕</span><input ref={gRef} value={gq} onChange={(e) => { setGq(e.target.value); setGOpen(true); }} onFocus={() => setGOpen(true)} onBlur={() => setGOpen(false)} onKeyDown={(e) => { if (e.key === "Enter") submitSearch(); if (e.key === "Escape") afterSearch(); }} placeholder="Cari produk atau SKU…  ( / )" aria-label="Cari produk" />{gOpen && gq.trim() && <div className="gresults" onMouseDown={(e) => e.preventDefault()}>{resultItems()}</div>}</div>
   );
 
-  if (!me || !dataReady) return <main className="boot-screen"><Mascot pose="carry" size={120} /><span>Memuat…</span></main>;
+  if (!me || !dataReady) return <main className="boot-screen">{skinReady ? <Mascot pose="carry" skin={prefs.skin} size={120} /> : <div style={{ width: 120, height: 120 }} aria-hidden="true" />}<span>Memuat…</span></main>;
 
   return <MotionConfig reducedMotion={prefs.anim ? "user" : "always"}><SkinContext.Provider value={prefs.skin}><main className="app-shell" data-theme={theme}>
     <aside className={`sidebar ${mSearch && gq.trim() ? "has-results" : ""}`} style={{ "--rows": Math.max(gResults.length, 1) } as CSSProperties}>
@@ -525,11 +550,11 @@ export default function Home() {
       <div className="sidebar-foot">GudangSync <span>v1.0</span></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div>{desktopSearch}<div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || "Profil"} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button><button className="secondary-btn logout-btn" onClick={() => void logout()}>Keluar</button></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div>{desktopSearch}<div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || accountName(me)} · ${me.email} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button><button className="secondary-btn logout-btn" onClick={() => void logout()}>Keluar</button></div></header>
       {view === "dashboard" && <div className="vn-hang"><VineHang /></div>}
       <div className="content" key={view}>
         {view === "dashboard" && <>
-          <div className="page-heading hero"><div><div className="eyebrow">{hour === null ? "RINGKASAN GUDANG" : hour < 11 ? "SELAMAT PAGI" : hour < 15 ? "SELAMAT SIANG" : hour < 18 ? "SELAMAT SORE" : "SELAMAT MALAM"}</div><h1>{profile.name.trim() ? `Halo, ${profile.name.trim().split(/\s+/)[0]}!` : "Halo, tim Gudang SR12!"}</h1><p>{!prefs.lowAlert ? "Selamat bekerja! Ringkasan gudang ada di bawah ini." : lowStock.length ? `Ada ${lowStock.length} produk yang stoknya mulai menipis. Yuk dicek dulu.` : "Semua stok terlihat aman hari ini. Gudang dalam kondisi nyaman."}</p>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><Mascot pose={lowStock.length && prefs.lowAlert ? "warn" : "wave"} size={196} title="Klik aku!" /></div>
+          <div className="page-heading hero"><div><div className="eyebrow">{hour === null ? "RINGKASAN GUDANG" : hour < 11 ? "SELAMAT PAGI" : hour < 15 ? "SELAMAT SIANG" : hour < 18 ? "SELAMAT SORE" : "SELAMAT MALAM"}</div><h1>{`Halo, ${(profile.name.trim() || accountName(me)).split(/\s+/)[0]}!`}</h1><span className="hero-email" style={{ display: "block", margin: "-2px 0 8px", fontSize: 13, opacity: 0.7, wordBreak: "break-all" }}>{me.email}</span><p>{!prefs.lowAlert ? "Selamat bekerja! Ringkasan gudang ada di bawah ini." : lowStock.length ? `Ada ${lowStock.length} produk yang stoknya mulai menipis. Yuk dicek dulu.` : "Semua stok terlihat aman hari ini. Gudang dalam kondisi nyaman."}</p>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><Mascot pose={lowStock.length && prefs.lowAlert ? "warn" : "wave"} skin={prefs.skin} size={196} title="Klik aku!" /></div>
           <div className="notice"><div className="notice-icon">i</div><div><strong>Belum terhubung ke Shopee</strong><p>Data saat ini tersimpan di browser perangkat ini. Impor file Excel (.xlsx) atau CSV untuk mulai menggunakan data produk sendiri.</p></div>{allow("sync:manage") && <button className="notice-action" onClick={() => setView("sync")}>Lihat koneksi <span>→</span></button>}</div>
           <div className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Total produk</span><span className="stat-icon blue">▤</span></div><div className="stat-value">{fmt(products.length)}</div><div className="stat-foot">SKU terdaftar di inventori</div></article><article className="stat-card"><div className="stat-top"><span>Total stok fisik</span><span className="stat-icon violet">▦</span></div><div className="stat-value">{fmt(totalUnits)} <small>unit</small></div><div className="stat-foot">Termasuk stok yang dipesan</div></article><article className="stat-card"><div className="stat-top"><span>Stok hampir habis</span><span className="stat-icon amber">⚠</span></div><div className="stat-value">{fmt(lowStock.length)}</div><div className="stat-foot"><span className="warning-text">Perlu diperiksa</span> · batas {threshold} unit</div></article><article className="stat-card"><div className="stat-top"><span>Nilai persediaan</span><span className="stat-icon green">Rp</span></div><div className="stat-value money-value">{money(totalValue)}</div><div className="stat-foot">Perkiraan berdasarkan harga produk</div></article></div>
           <div className="dashboard-grid"><section className="card table-card"><div className="card-heading"><div><h2>Produk terbaru</h2><p>Ringkasan produk dalam inventori</p></div><button className="text-btn" onClick={() => setView("products")}>Lihat semua <span>→</span></button></div><ProductTable products={[...products].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")} compact/></section><section className="card low-card"><div className="card-heading"><div><h2>Perhatian stok</h2><p>Stok tersedia di bawah batas</p></div><span className="count-badge">{lowStock.length}</span></div>{lowStock.length ? <div className="low-list">{lowStock.slice(0, 5).map((p) => <div className="low-item" key={p.id}><div className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</div><div className="low-info"><strong>{p.name}</strong><span>{p.sku}</span></div><span className="stock-warning">{fmt(p.stock - p.reserved)} unit</span></div>)}</div> : <div className="empty-state"><Mascot pose="celebrate" size={110} /><strong>Semua stok aman</strong><p>Tidak ada produk di bawah batas stok.</p></div>}<button className="secondary-btn full-btn" onClick={() => { setFilter("low"); setView("products"); }}>Periksa stok rendah <span>→</span></button></section></div>
@@ -569,7 +594,7 @@ export default function Home() {
 <div className="swatch-label">Pilih avatar maskot</div><div className="avatar-grid">{AVATARS.map((a) => <button key={a.id} type="button" title={a.label} className={`pavatar ${profileDraft.avatar === a.id ? "on" : ""}`} onClick={() => setProfileDraft({ ...profileDraft, avatar: a.id })}><ProfileAvatar profile={{ ...profileDraft, avatar: a.id }} size={52} /></button>)}</div>
 <div className="avatar-tools"><button type="button" className="secondary-btn" onClick={randomAvatar}>🎲 Acak</button><label className="secondary-btn filebtn">📷 Foto saya<input type="file" accept="image/*" hidden onChange={onPhoto} /></label><button type="button" className="secondary-btn" onClick={() => setProfileDraft({ ...profileDraft, avatar: "initials" })}>Aa Inisial</button></div>
 {profileDraft.avatar === "initials" && <div className="swatches">{swatchColors.map((c) => <button key={c} type="button" className={`swatch ${profileDraft.color === c ? "on" : ""}`} style={{ background: c }} onClick={() => setProfileDraft({ ...profileDraft, color: c })} aria-label={`Warna ${c}`}/>)}</div>}
-<div className="form-grid"><label>Nama<input value={profileDraft.name} onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })} placeholder="Nama kamu" maxLength={30}/></label><label>Role<input value={roleLabel} readOnly disabled/></label><label>Email (opsional)<input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft({ ...profileDraft, email: e.target.value })} placeholder="nama@email.com" maxLength={60}/></label></div>
+<div className="form-grid"><label>Nama<input value={profileDraft.name} onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })} placeholder="Nama kamu" maxLength={30}/></label><label>Role<input value={roleLabel} readOnly disabled/></label><label>Email akun<input type="email" value={me.email} readOnly disabled/></label></div>
 <div className="profile-actions"><button className="secondary-btn" onClick={() => setProfileModal(false)}>Batal</button><button className="primary-btn" onClick={saveProfile}>Simpan profil</button></div></>}
 {pTab === "security" && <><h3>Keamanan akun</h3><div className="pnote"><Mascot pose="info" size={84} /><p>Anda masuk sebagai {me.email} ({roleLabel}). Profil dan preferensi tampilan masih tersimpan di browser perangkat ini.</p></div><ul className="plist"><li><span>Penyimpanan</span><b>Browser ini (localStorage)</b></li><li><span>Login / autentikasi</span><b>Aktif (sesi server)</b></li><li><span>Role</span><b>{roleLabel}</b></li><li><span>Foto profil</span><b>{profile.photo ? "Tersimpan di perangkat" : "Tidak ada"}</b></li></ul><div className="settings-actions"><button className="secondary-btn" onClick={() => void logout()}>Keluar dari akun</button><button className="danger-btn" onClick={resetProfile}>Hapus data profil di perangkat ini</button></div></>}
 {pTab === "password" && <><h3>Ganti password</h3><div className="pnote"><Mascot pose="info" size={84} /><p>Gunakan minimal 8 karakter dengan huruf dan angka.</p></div><div className="form-grid"><label>Password saat ini<input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })}/></label><label>Password baru<input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} placeholder="Minimal 8 karakter"/></label><label>Ulangi password baru<input type="password" autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })}/></label></div><div className="profile-actions"><button className="primary-btn" disabled={!pw.current || !pw.next} onClick={() => void changePassword()}>Ganti password</button></div></>}
