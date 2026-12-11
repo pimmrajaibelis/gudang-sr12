@@ -207,3 +207,56 @@ html[data-theme="dark"] .up-form input,html[data-theme="dark"] .up-form select,h
 .perm-table td{padding:9px 10px;background:var(--surface-soft);text-align:center;font-weight:700}
 .perm-table td:first-child{border-radius:14px 0 0 14px;color:var(--ink)}.perm-table td:last-child{border-radius:0 14px 14px 0}
 .perm-yes{color:var(--green)}.perm-no{color:#c9b9a0}
+
+/* ===== Login QR: tab, panel QR, dan halaman persetujuan di HP ===== */
+.lg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 20px;padding:4px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--line)}
+.lg-tabs button{height:38px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px;font-weight:800;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.lg-tabs button:hover{color:var(--ink)}
+.lg-tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(60,50,30,.12)}
+.lg-spin.dark{border-color:#0000001f;border-top-color:var(--blue)}
+
+.qr-panel{display:flex;flex-direction:column;align-items:center;text-align:center}
+.qr-box{position:relative;width:212px;height:212px;border-radius:22px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 22px rgba(60,50,30,.1);padding:8px}
+.qr-box svg{display:block;width:100%;height:100%;border-radius:14px;transition:opacity .25s,filter .25s}
+.qr-box svg.dim{opacity:.18;filter:blur(2px)}
+.qr-skel{width:100%;height:100%;border-radius:14px;background:linear-gradient(90deg,#f1ead9,#faf5e8,#f1ead9);background-size:200% 100%;animation:qrSkel 1.2s linear infinite}
+@keyframes qrSkel{to{background-position:-200% 0}}
+.qr-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:22px;background:#ffffffd9;color:#243228;font-size:12.5px;font-weight:800;line-height:1.35}
+.qr-over.soft{background:#ffffffc4}
+.qr-over b{font-size:30px;line-height:1}
+.qr-over b.ok{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#7c9a82;color:#fff;font-size:26px}
+.qr-over b.no{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#d9604c;color:#fff;font-size:24px}
+.qr-over button{height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.qr-status{height:20px;margin:12px 0 4px;font-size:13px;font-weight:800;color:var(--ink)}
+.qr-steps{margin:6px 0 12px;padding:0 0 0 20px;text-align:left;font-size:12.5px;line-height:1.7;font-weight:600;color:var(--muted)}
+.qr-steps b{color:var(--ink)}
+.qr-remember{margin-bottom:6px}
+.qr-warn{margin-top:10px;padding:10px 12px;border-radius:14px;background:#fbe9d2;color:#8a5a1f;font-size:12px;font-weight:700;line-height:1.5;text-align:left}
+html[data-theme="dark"] .qr-warn{background:#4a3a24;color:#f1d3a4}
+.qr-host{margin:6px 0 0;font-size:11px;font-weight:700;color:var(--muted)}
+.qr-host code,.qa-card code{padding:1px 6px;border-radius:6px;background:var(--surface-soft);font-size:11px}
+
+/* Halaman /qr di HP */
+.qa-page{min-height:100dvh;display:grid;place-items:center;padding:20px 16px}
+.qa-card{width:min(420px,100%);padding:26px 24px 24px;border-radius:30px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 56px rgba(90,70,40,.14);text-align:center}
+.qa-mascot{display:flex;justify-content:center;margin-top:-8px}
+.qa-card h1{margin:2px 0 8px;font-size:23px;line-height:1.2;color:var(--ink)}
+.qa-sub{margin:0 0 16px;font-size:14px;line-height:1.6;font-weight:600;color:var(--muted)}
+.qa-info{margin:0 0 14px;padding:4px 14px;border-radius:18px;background:var(--surface-soft);border:1px solid var(--line);text-align:left}
+.qa-info div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.qa-info div:last-child{border-bottom:0}
+.qa-info dt{font-weight:700;color:var(--muted)}
+.qa-info dd{margin:0;font-weight:800;color:var(--ink);text-align:right}
+.qa-info small{font-weight:700;color:var(--muted)}
+.qa-warn{margin:0 0 14px;padding:11px 13px;border-radius:14px;background:#fbe9d2;color:#8a5a1f;font-size:12.5px;line-height:1.55;font-weight:700;text-align:left}
+html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
+.qa-err{margin:0 0 12px;font-size:12.5px;font-weight:800;color:#c0472f}
+.qa-actions{display:grid;gap:10px}
+.qa-actions .primary-btn{width:100%;min-height:52px;justify-content:center}
+.qa-deny{height:48px;border:1.5px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:14px;font-weight:800;cursor:pointer}
+.qa-deny:hover{background:var(--surface-soft)}
+.qa-actions button:disabled{opacity:.55;cursor:not-allowed}
+.qa-link{display:inline-block;margin-top:2px;font-size:13px;font-weight:800;color:var(--blue)}
+
+/* QR dipakai di komputer; di HP tab dan panelnya disembunyikan */
+@media(max-width:900px){.lg-tabs{display:none}}

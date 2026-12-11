@@ -196,3 +196,18 @@ npx prisma generate
 - Pengeluaran barang (`POST /api/outgoing`) mengurangi stok dalam satu transaksi database sehingga stok tidak bisa minus walau dua petugas bekerja bersamaan.
 - Saat pertama kali login, invoice lama di browser dipindahkan otomatis ke database (satu kali).
 - Penguncian sinkronisasi memakai memori proses server; jalankan satu instance aplikasi.
+
+## Masuk dengan QR (scan di kamera HP)
+Di halaman login ada tab **Scan QR**. Alurnya seperti "WhatsApp Web":
+1. Komputer menampilkan QR (berlaku 2 menit, sekali pakai).
+2. Pindai dengan **kamera bawaan HP** → buka tautan → (masuk di HP bila belum) → halaman `/qr` menampilkan perangkat yang meminta masuk → tekan **Izinkan**.
+3. Layar login di komputer otomatis masuk sebagai akun yang menyetujui (role mengikuti akun itu).
+
+Keamanan: QR hanya berisi `token` publik, sedangkan `secret` penukar sesi hanya dipegang layar login yang membuat QR. HP wajib sudah login dan menyetujui secara sadar setelah melihat perangkat dan IP peminta. Pembuatan QR dibatasi 12 kali per 5 menit per IP.
+
+### Setup
+- `npm install` (menambah paket `qrcode`), lalu `npx prisma migrate deploy && npx prisma generate` (tabel baru `QrLogin`).
+- HP harus bisa membuka alamat web. Di jaringan lokal, buka web lewat IP komputer (mis. `http://192.168.1.10:3000`), atau isi `QR_BASE_URL` di `.env`. Jika dibuka lewat `localhost`, server otomatis mengganti ke IP Wi-Fi bila ada.
+- Mode `npm run dev` dari IP jaringan mungkin menampilkan peringatan cross-origin Next.js. Itu hanya peringatan dev. Di produksi (`npm run build && npm start`) tidak ada.
+- Berkas: `src/lib/qr-login.ts`, `src/app/api/auth/qr/*`, `src/components/QrLoginPanel.tsx`, `src/app/qr/page.tsx`.
+

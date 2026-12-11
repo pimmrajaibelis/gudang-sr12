@@ -169,3 +169,23 @@ model OutgoingInvoice {
   @@index([createdAt])
   @@index([productId])
 }
+
+/// Permintaan "masuk dengan QR". `token` ada di dalam QR (publik); `secretHash` hanya dimiliki layar login yang
+/// membuat QR, sehingga orang yang cuma melihat/memindai QR tidak bisa mengambil sesinya.
+/// status: pending -> scanned -> approved -> consumed (atau denied / kedaluwarsa).
+model QrLogin {
+  id         String    @id @default(cuid())
+  token      String    @unique @db.VarChar(64)
+  secretHash String    @db.VarChar(64)
+  status     String    @default("pending") @db.VarChar(16)
+  userId     String?
+  remember   Boolean   @default(false)
+  reqIp      String?   @db.VarChar(64)
+  reqAgent   String?   @db.VarChar(255)
+  scannedAt  DateTime?
+  approvedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+}

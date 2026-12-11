@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySession } from "./lib/session";
 
 const PUBLIC_PAGES = ["/login"];
-const PUBLIC_API = ["/api/auth/login"];
+// Endpoint QR yang dipakai layar login (belum punya sesi). info/approve sengaja TIDAK publik: HP harus sudah masuk.
+const PUBLIC_API = ["/api/auth/login", "/api/auth/qr/start", "/api/auth/qr/status", "/api/auth/qr/consume"];
 // Route ini punya autentikasi sendiri (Bearer secret) dan dipanggil oleh worker/cron.
 const SECRET_API_PREFIX = ["/api/internal/"];
 
@@ -31,6 +32,8 @@ export async function middleware(request: NextRequest) {
   if (!session) {
     if (isApi) return NextResponse.json({ ok: false, message: "Belum masuk." }, { status: 401 });
     const url = new URL("/login", request.url);
+    // Ingat tujuan (mis. /qr?t=... saat HP memindai QR) agar kembali ke sana setelah masuk.
+    if (pathname !== "/") url.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

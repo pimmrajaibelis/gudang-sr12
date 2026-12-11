@@ -1,8 +1,9 @@
 "use client";
 
-import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useEffect, useRef, useState } from "react";
+import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
+import QrLoginPanel from "../../components/QrLoginPanel";
 import Mascot, { DEFAULT_SKIN, SKINS, type Pose } from "../../components/Mascot";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
@@ -61,6 +62,8 @@ export default function LoginPage() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [shake, setShake] = useState(0);
   const [skin, setSkin] = useState<string>(DEFAULT_SKIN);
+  const [mode, setMode] = useState<"password" | "qr">("password");
+  const [nextPath, setNextPath] = useState("");
 
   // Panel geser: tertutup = layar sambutan menutupi kartu; terbuka = form tampil.
   const [open, setOpen] = useState(false);
@@ -82,6 +85,11 @@ export default function LoginPage() {
       if (SKINS.some((k) => k.id === sk)) setSkin(sk);
     } catch {}
   }, []);
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get("next") ?? "";
+    if (n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) setNextPath(n);
+  }, []);
+  const goNext = useCallback(() => { window.setTimeout(() => { window.location.href = nextPath || "/"; }, 650); }, [nextPath]);
   const pickSkin = (id: string) => {
     setSkin(id);
     try {
@@ -154,7 +162,7 @@ export default function LoginPage() {
       if (!res.ok || !data.ok) throw new Error(data.message || "Gagal masuk. Coba lagi.");
       setPhase("success");
       try { sessionStorage.setItem("gs-login-fresh", "1"); } catch {}
-      window.setTimeout(() => { window.location.href = "/"; }, 650);
+      goNext();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Tidak dapat menghubungi server.");
       setPhase("error");
@@ -188,6 +196,16 @@ export default function LoginPage() {
               <p>Masuk dengan akun perusahaan untuk melanjutkan ke dashboard.</p>
             </div>
 
+            {!nextPath && (
+              <div className="lg-tabs" role="tablist" aria-label="Cara masuk">
+                <button type="button" role="tab" aria-selected={mode === "password"} className={mode === "password" ? "on" : ""} onClick={() => { setMode("password"); setPhase("idle"); }}>Email &amp; Password</button>
+                <button type="button" role="tab" aria-selected={mode === "qr"} className={mode === "qr" ? "on" : ""} onClick={() => { setMode("qr"); setError(""); setPhase("idle"); }}>Scan QR</button>
+              </div>
+            )}
+            {mode === "qr" && !nextPath ? (
+              <QrLoginPanel remember={remember} onRememberChange={setRemember} onPhase={setPhase} onDone={goNext} />
+            ) : (
+              <>
             <label className="lg-field">
               <span>Email</span>
               <div className="lg-input">
@@ -222,6 +240,8 @@ export default function LoginPage() {
             </button>
 
             <p className="lg-help">Lupa password? Hubungi administrator gudang.</p>
+              </>
+            )}
           </form>
 
           <p className="lg-foot">© 2026 GudangSync</p>
