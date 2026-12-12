@@ -267,12 +267,10 @@ html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
 .lg-logo-img{display:block;height:34px;width:auto;max-width:100%}
 .lg-cover-brand .lg-logo-img{height:40px}
 
-/* Doodle sambutan SR12 (tanpa latar, menempel langsung di panel hijau) */
-.lg-doodle{display:block;width:min(100%,580px);height:auto;justify-self:center;flex:0 0 auto;overflow:visible;animation:lgDoodleFloat 7s ease-in-out infinite;filter:drop-shadow(0 14px 18px #0f2c1f33);user-select:none;pointer-events:none}
-.lg-doodle.sm{width:min(100%,320px);margin:auto auto 0}
-@keyframes lgDoodleFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(.4deg)}}
-@media(max-width:900px){
-  .lg-cover .lg-doodle{order:-1;width:min(86vw,380px);margin:-14px 0 6px}
-}
-@media(max-width:900px) and (max-height:700px){.lg-cover .lg-doodle{width:min(64vw,270px);margin-bottom:0}}
-@media(prefers-reduced-motion:reduce){.lg-doodle{animation:none}}
+/* Panggung satu maskot: cahaya lembut + cincin putus-putus di belakang maskot */
+.lg-scene.solo{gap:0}
+.lg-scene.solo:before{content:"";position:absolute;left:50%;top:48%;width:120%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffffff30 0,#ffffff14 46%,transparent 70%);pointer-events:none}
+.lg-scene.solo:after{content:"";position:absolute;left:50%;top:48%;width:104%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #ffffff33;pointer-events:none;animation:lgRingSpin 48s linear infinite}
+.lg-scene.solo .mascot{position:relative;z-index:1}
+@keyframes lgRingSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.lg-scene.solo:after{animation:none}}

@@ -4,7 +4,7 @@ import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, u
 import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
-import SrDoodle from "../../components/SrDoodle";
+import Mascot, { type Pose } from "../../components/Mascot";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
 
@@ -21,11 +21,26 @@ const Icon = {
   back: <svg viewBox="0 0 24 24" {...svg} strokeWidth={2.2} width="14" height="14"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>,
 };
 
+const Spark = ({ className }: { className: string }) => (
+  <svg className={`lg-spark ${className}`} viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.8 5.6 4.4 9.2 10 10-5.6.8-9.2 4.4-10 10-.8-5.6-4.4-9.2-10-10C5.6 9.2 9.2 5.6 10 0Z" fill="currentColor" /></svg>
+);
+
 const Shapes = () => (
   <>
     <span className="lg-shape ring s1" /><span className="lg-shape sq s2" /><span className="lg-shape sq s3" /><span className="lg-shape ring s4" />
   </>
 );
+
+/** Satu maskot khas SR12 (Paket) yang membawa Go Milku; pose mengikuti status form, klik untuk aksi khas. */
+const POSE: Record<Phase, Pose> = { idle: "wave", typing: "check", loading: "carry", error: "warn", success: "celebrate" };
+function Scene({ pose, size }: { pose: Pose; size: number }) {
+  return (
+    <div className="lg-scene solo">
+      <Spark className="a" /><Spark className="b" /><Spark className="c" />
+      <Mascot skin="paket" pose={pose} size={size} title="Klik aku!" />
+    </div>
+  );
+}
 
 const FEATURES = ["Pantau stok secara real-time", "Catat barang masuk dan keluar", "Laporan tersusun otomatis"];
 
@@ -224,7 +239,7 @@ export default function LoginPage() {
               <button type="button" className="lg-enter" onClick={reveal}>Masuk {Icon.arrow}</button>
               <p className="lg-hint">{Icon.arrow} Atau tarik panel ini ke kanan</p>
             </div>
-            <SrDoodle />
+            <Scene pose={POSE[phase]} size={300} />
           </div>
 
           {/* Ringkasan (saat form terbuka) */}
@@ -235,7 +250,7 @@ export default function LoginPage() {
             <ul className="lg-feats">
               {FEATURES.map((f) => <li key={f}><i>{Icon.check}</i>{f}</li>)}
             </ul>
-            <SrDoodle className="sm" />
+            <Scene pose={POSE[phase]} size={214} />
           </div>
         </aside>
 
