@@ -267,10 +267,16 @@ html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
 .lg-logo-img{display:block;height:34px;width:auto;max-width:100%}
 .lg-cover-brand .lg-logo-img{height:40px}
 
-/* Panggung satu maskot: cahaya lembut + cincin putus-putus di belakang maskot */
-.lg-scene.solo{gap:0}
-.lg-scene.solo:before{content:"";position:absolute;left:50%;top:48%;width:120%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffffff30 0,#ffffff14 46%,transparent 70%);pointer-events:none}
-.lg-scene.solo:after{content:"";position:absolute;left:50%;top:48%;width:104%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed #ffffff33;pointer-events:none;animation:lgRingSpin 48s linear infinite}
-.lg-scene.solo .mascot{position:relative;z-index:1}
-@keyframes lgRingSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.lg-scene.solo:after{animation:none}}
+/* Panggung ramai: peti produk SR12 + lima maskot (ukuran mengikuti lebar panggung lewat container query) */
+.lg-scene.crowd{display:block;position:relative;width:min(100%,640px);aspect-ratio:700/560;container-type:inline-size;flex:0 0 auto;justify-self:center}
+.lg-scene.crowd.sm{width:min(100%,380px);margin:auto auto 0}
+.lg-crate{position:absolute;left:0;top:0;width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 10px 14px #0f2c1f30);pointer-events:none}
+.lg-crew{position:absolute;inset:0;pointer-events:none}
+.lg-crew .mascot{position:absolute;bottom:-1%;width:38cqw!important;height:38cqw!important;pointer-events:auto;cursor:pointer}
+.lg-crew .c1{left:-5%;z-index:2}.lg-crew .c2{left:13%;z-index:3}.lg-crew .c3{left:28%;width:44cqw!important;height:44cqw!important;z-index:5}.lg-crew .c4{left:49%;z-index:3}.lg-crew .c5{left:67%;z-index:2}
+.lg-scene.crowd .lg-spark{z-index:6}
+/* Panggung ramai: timpa aturan skala lama (dulu untuk satu maskot) */
+.lg-cover .lg-scene.crowd{transform:none;margin:0}
+@media(min-width:901px) and (max-height:760px){.lg-cover .lg-scene.crowd{width:min(100%,520px)}}
+@media(max-width:900px){.lg-cover .lg-scene.crowd{order:-1;transform:none;margin:-8px 0 6px;width:min(96vw,460px)}}
+@media(max-width:900px) and (max-height:700px){.lg-cover .lg-scene.crowd{margin:-6px 0 -4px;width:min(78vw,330px)}}

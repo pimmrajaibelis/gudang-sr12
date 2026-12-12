@@ -5,6 +5,7 @@ import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
 import Mascot, { type Pose } from "../../components/Mascot";
+import SrCrate from "../../components/SrCrate";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
 
@@ -31,13 +32,23 @@ const Shapes = () => (
   </>
 );
 
-/** Satu maskot khas SR12 (Paket) yang membawa Go Milku; pose mengikuti status form, klik untuk aksi khas. */
+/** Lima maskot SR12 berkumpul di depan peti terbuka berisi semua produk; pose semuanya mengikuti status form. */
+const CREW: { skin: string; cls: string; delay: number }[] = [
+  { skin: "ninja", cls: "c1", delay: 0.4 },
+  { skin: "jas", cls: "c2", delay: 1.1 },
+  { skin: "paket", cls: "c3", delay: 0 },
+  { skin: "pemancing", cls: "c4", delay: 0.8 },
+  { skin: "petani", cls: "c5", delay: 1.5 },
+];
 const POSE: Record<Phase, Pose> = { idle: "wave", typing: "check", loading: "carry", error: "warn", success: "celebrate" };
-function Scene({ pose, size }: { pose: Pose; size: number }) {
+function Scene({ pose, className = "" }: { pose: Pose; className?: string }) {
   return (
-    <div className="lg-scene solo">
+    <div className={`lg-scene crowd ${className}`}>
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
-      <Mascot skin="paket" pose={pose} size={size} title="Klik aku!" />
+      <SrCrate />
+      <div className="lg-crew">
+        {CREW.map((m) => <Mascot key={m.skin} skin={m.skin} pose={pose} size={220} delay={m.delay} className={`crew ${m.cls}`} title="Klik aku!" />)}
+      </div>
     </div>
   );
 }
@@ -239,7 +250,7 @@ export default function LoginPage() {
               <button type="button" className="lg-enter" onClick={reveal}>Masuk {Icon.arrow}</button>
               <p className="lg-hint">{Icon.arrow} Atau tarik panel ini ke kanan</p>
             </div>
-            <Scene pose={POSE[phase]} size={300} />
+            <Scene pose={POSE[phase]} />
           </div>
 
           {/* Ringkasan (saat form terbuka) */}
@@ -250,7 +261,7 @@ export default function LoginPage() {
             <ul className="lg-feats">
               {FEATURES.map((f) => <li key={f}><i>{Icon.check}</i>{f}</li>)}
             </ul>
-            <Scene pose={POSE[phase]} size={214} />
+            <Scene pose={POSE[phase]} className="sm" />
           </div>
         </aside>
 
