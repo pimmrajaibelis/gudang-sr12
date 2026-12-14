@@ -3,6 +3,7 @@ import type { OutgoingInvoice, Product } from "@prisma/client";
 import { prisma } from "./prisma";
 import { SHEET_SNAPSHOT } from "./sheet-snapshot";
 import { skuFromNo } from "./sheet-parser";
+import { movementData } from "./stock-movements";
 
 /** Bentuk produk yang dikirim ke browser (sama dengan tipe Product di page.tsx). */
 export type ProductDTO = {
@@ -48,4 +49,9 @@ export async function seedFromSnapshotIfEmpty() {
       position: i + 1, updatedAt: at,
     })),
   });
+  // Catat stok awalnya sebagai titik mulai riwayat.
+  const made = await prisma.product.findMany({ where: { stock: { gt: 0 } }, select: { id: true, sku: true, name: true, stock: true } });
+  if (made.length) {
+    await prisma.stockMovement.createMany({ data: made.map((p) => movementData({ productId: p.id, sku: p.sku, name: p.name, type: "INITIAL", before: 0, after: p.stock, reason: "Data awal", actor: "Sistem", at })) });
+  }
 }

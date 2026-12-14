@@ -6,6 +6,7 @@ import "./streak.css";
 import "./mascot.css";
 import "./leaves.css";
 import "./finance.css";
+import "./history.css";
 import "./mobile-nav.css";
 import "./qr-pocket.css";
 

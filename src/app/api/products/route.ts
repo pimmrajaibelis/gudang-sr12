@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission, requireUser } from "@/lib/auth";
 import { apiError, fail, firstIssue } from "@/lib/api-helpers";
 import { productSchema, seedFromSnapshotIfEmpty, toProductDTO } from "@/lib/products";
+import { movementData } from "@/lib/stock-movements";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,18 @@ export async function GET() {
 /** Tambah produk. */
 export async function POST(request: Request) {
   try {
-    await requirePermission("product:write");
+    const user = await requirePermission("product:write");
     const parsed = productSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return fail(firstIssue(parsed.error));
-    const product = await prisma.product.create({ data: { ...parsed.data, updatedAt: new Date() } });
+    // Produk dan catatan stok awalnya disimpan bersamaan.
+    const product = await prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const created = await tx.product.create({ data: { ...parsed.data, updatedAt: now } });
+      if (created.stock > 0) {
+        await tx.stockMovement.create({ data: movementData({ productId: created.id, sku: created.sku, name: created.name, type: "INITIAL", before: 0, after: created.stock, reason: "Produk baru ditambahkan", user, at: now }) });
+      }
+      return created;
+    });
     return NextResponse.json({ ok: true, product: toProductDTO(product) }, { status: 201 });
   } catch (error) {
     return apiError(error, "Gagal menyimpan produk.");

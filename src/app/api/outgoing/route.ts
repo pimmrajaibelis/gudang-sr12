@@ -7,6 +7,7 @@ import { can } from "@/lib/permissions";
 import { apiError, fail, firstIssue, HttpError } from "@/lib/api-helpers";
 import { toInvoiceDTO, toProductDTO } from "@/lib/products";
 import { notifyLowStock } from "@/lib/notifications";
+import { movementData } from "@/lib/stock-movements";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,8 @@ export async function POST(request: Request) {
           const invoice = await tx.outgoingInvoice.create({
             data: { invoiceNo: newInvoiceNo(now), productId, sku: product.sku, name: product.name, quantity, price: product.price, receiver, createdById: user.id, createdByName: user.name || user.email, createdAt: now },
           });
+          // Stok sebelum = stok sekarang + jumlah keluar (pengurangannya atomik di atas).
+          await tx.stockMovement.create({ data: movementData({ productId, sku: product.sku, name: product.name, type: "OUT", before: product.stock + quantity, after: product.stock, reason: `Keluar ke ${receiver}`, ref: invoice.invoiceNo, user, at: now }) });
           return { invoice, product };
         });
       } catch (error) {

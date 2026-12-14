@@ -12,6 +12,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { fetchSheetProducts, pushToSheet, type PushUpdate, type SheetData } from "./sheet-source";
+import { movementData } from "./stock-movements";
 
 export type SyncMode = "full" | "push";
 export type SyncSummary = {
@@ -77,6 +78,8 @@ async function doSync({ mode = "full", force = false }: { mode?: SyncMode; force
   const now = new Date();
   const creates: Prisma.ProductCreateManyInput[] = [];
   const writes: Prisma.PrismaPromise<unknown>[] = [];
+  const moves: Prisma.StockMovementCreateManyInput[] = []; // riwayat stok yang berubah gara-gara sheet
+  const SHEET = { type: "SHEET" as const, actor: "Google Sheet", at: now };
   let added = 0, changed = 0;
 
   src.products.forEach((x, i) => {
@@ -90,7 +93,7 @@ async function doSync({ mode = "full", force = false }: { mode?: SyncMode; force
     }
     const sheetChanged = force || o.sheetStock === null || o.sheetStock !== incoming;
     const stock = sheetChanged ? incoming : o.stock;
-    if (stock !== o.stock) changed++;
+    if (stock !== o.stock) { changed++; moves.push(movementData({ ...SHEET, productId: o.id, sku: o.sku, name: x.name, before: o.stock, after: stock, reason: "Stok diubah di Google Sheet" })); }
     // Harga: dari sheet bila ada kolom HARGA & nilainya berubah di sheet (atau harga di web masih 0); edit harga di web tidak ditimpa terus-menerus.
     const priceChanged = x.price !== undefined && x.price > 0 && (o.price === 0 || o.sheetPrice === null || o.sheetPrice !== x.price);
     const price = priceChanged ? (x.price as number) : o.price;
@@ -105,6 +108,7 @@ async function doSync({ mode = "full", force = false }: { mode?: SyncMode; force
     if (stock !== o.stock || price !== o.price) data.updatedAt = now;
     if (Object.keys(data).length) writes.push(prisma.product.update({ where: { id: o.id }, data }));
   });
+  const createdKeys = creates.filter((c) => (c.stock ?? 0) > 0);
 
   // Produk yang berasal dari sheet tapi barisnya sudah hilang → dihapus (produk buatan web tidak disentuh).
   // Pengaman: bila sheet tiba-tiba terbaca jauh lebih sedikit, penghapusan ditunda.
@@ -113,14 +117,25 @@ async function doSync({ mode = "full", force = false }: { mode?: SyncMode; force
   const gone = fromSheet.filter((p) => !incomingKeys.has(p.sku.toLowerCase()));
   let removed = 0, skippedRemovals = 0;
   if (gone.length) {
-    if (src.products.length >= fromSheet.length * 0.5) { removed = gone.length; writes.push(prisma.product.deleteMany({ where: { id: { in: gone.map((p) => p.id) } } })); }
+    if (src.products.length >= fromSheet.length * 0.5) {
+      removed = gone.length;
+      for (const g of gone) if (g.stock > 0) moves.push(movementData({ ...SHEET, type: "DELETE", productId: g.id, sku: g.sku, name: g.name, before: g.stock, after: 0, reason: "Baris dihapus dari Google Sheet" }));
+      writes.push(prisma.product.deleteMany({ where: { id: { in: gone.map((p) => p.id) } } }));
+    }
     else skippedRemovals = gone.length;
   }
 
   const ops: Prisma.PrismaPromise<unknown>[] = [];
   if (creates.length) ops.push(prisma.product.createMany({ data: creates, skipDuplicates: true }));
+  if (moves.length) ops.push(prisma.stockMovement.createMany({ data: moves })); // sebelum penghapusan, supaya tertaut ke produknya
   ops.push(...writes);
   if (ops.length) await prisma.$transaction(ops);
+  // Produk baru dari sheet: catat stok awalnya (id baru diketahui setelah dibuat).
+  if (createdKeys.length) {
+    const made = await prisma.product.findMany({ where: { sku: { in: createdKeys.map((c) => c.sku) } }, select: { id: true, sku: true } });
+    const idBySku = new Map(made.map((m) => [m.sku, m.id]));
+    await prisma.stockMovement.createMany({ data: createdKeys.map((c) => movementData({ ...SHEET, type: "INITIAL", productId: idBySku.get(c.sku) ?? null, sku: c.sku, name: c.name, before: 0, after: c.stock ?? 0, reason: "Produk baru dari Google Sheet" })) });
+  }
   cache = { at: Date.now(), data: src };
   return { ...base, added, changed, removed, skippedRemovals };
 }

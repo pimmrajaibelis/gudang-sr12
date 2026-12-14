@@ -45,12 +45,13 @@ export function can(role: Role | null | undefined, permission: Permission): bool
   return !!role && MATRIX[role].includes(permission);
 }
 
-export type View = "dashboard" | "products" | "outgoing" | "finance" | "sync" | "settings" | "users";
+export type View = "dashboard" | "products" | "outgoing" | "history" | "finance" | "sync" | "settings" | "users";
 
 const VIEW_RULE: Record<View, Permission | null> = {
   dashboard: null,
   products: null,
   outgoing: "outgoing:create",
+  history: null, // semua role boleh melihat riwayat stok (hanya baca)
   finance: "finance:view",
   sync: "sync:manage",
   settings: null,

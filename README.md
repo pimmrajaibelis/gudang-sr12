@@ -12,6 +12,20 @@ Dashboard Next.js untuk mengelola data inventori secara lokal, impor/ekspor Exce
 - Halaman persiapan integrasi Shopee Open Platform.
 ; npm- UI responsif untuk desktop dan perangkat seluler.
 
+## Riwayat stok
+Menu **Riwayat Stok** mencatat setiap perubahan stok fisik: siapa, kapan, berapa (sebelum → sesudah), dan kenapa. Pencatatan otomatis di server, satu transaksi dengan perubahan stoknya:
+
+| Jenis | Kapan tercatat |
+| --- | --- |
+| Stok awal | Produk baru ditambahkan (dari web, impor, atau Google Sheet) |
+| Barang keluar | Invoice pengeluaran (nomor invoice ikut tersimpan) |
+| Koreksi stok | Stok diubah lewat Edit produk (kolom alasan muncul saat angka stok diubah) |
+| Impor data | Impor Excel/CSV mengubah stok |
+| Google Sheet | Stok diubah di sheet lalu tersinkron ke web |
+| Produk dihapus | Produk dihapus saat masih punya stok |
+
+Semua role bisa melihat; ekspor CSV butuh izin ekspor data. Klik SKU di tabel (atau tombol ↺ di Produk & Stok) untuk melihat riwayat satu produk. Riwayat hanya ditambah, tidak diubah, dan bertahan walau produknya dihapus. Tabel `StockMovement` dibuat oleh migrasi `20261214000000_stock_movements`: jalankan `npx prisma migrate deploy` sebelum memakai fitur ini. Perubahan yang terjadi sebelum migrasi tidak punya riwayat.
+
 ## Menjalankan
 
 ```bash

@@ -147,8 +147,36 @@ model Product {
   /// Diisi manual (bukan @updatedAt) supaya perubahan baseline sheet tidak ikut mengubah "Diperbarui".
   updatedAt  DateTime @default(now())
   invoices   OutgoingInvoice[]
+  movements  StockMovement[]
 
   @@index([position])
+}
+
+/// Riwayat setiap perubahan stok fisik (hanya ditambah, tidak pernah diubah). sku & name disalin agar riwayat tetap utuh walau produknya dihapus.
+/// type: INITIAL (stok awal) | OUT (barang keluar/invoice) | ADJUST (koreksi lewat edit produk) | IMPORT (impor Excel/CSV) | SHEET (sinkron Google Sheet) | DELETE (produk dihapus).
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String?
+  sku       String   @db.VarChar(100)
+  name      String   @db.VarChar(300)
+  type      String   @db.VarChar(16)
+  /// Selisih stok: positif = bertambah, negatif = berkurang.
+  delta     Int
+  before    Int
+  after     Int
+  /// Alasan / keterangan singkat (mis. "Keluar ke Toko A", "Salah hitung").
+  reason    String?  @db.VarChar(255)
+  /// Referensi dokumen, mis. nomor invoice.
+  ref       String?  @db.VarChar(60)
+  /// null = dilakukan sistem (mis. sinkron Google Sheet).
+  userId    String?  @db.VarChar(191)
+  userName  String?  @db.VarChar(120)
+  createdAt DateTime @default(now())
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([productId, createdAt])
+  @@index([type, createdAt])
 }
 
 /// Bukti pengeluaran barang. sku & name disalin agar invoice tetap utuh walau produknya dihapus.
