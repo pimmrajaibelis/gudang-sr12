@@ -145,82 +145,40 @@ html[data-theme="dark"] .lg-wave .back{fill:#8fb59b;opacity:.2}
   .lg-cover{padding-top:56px;padding-bottom:28px}
   .lg-cover .lg-scene{transform:scale(.82);transform-origin:center}
 }
-/* ===== Login versi HP & tablet portrait =====
-   Kartu hijau mengambang di dalam halaman krem (sulur di atas, semak di bawah), sama seperti di komputer.
-   Layar sambutan: logo kiri atas, maskot + peti di tengah, judul dan tombol Masuk di bawah.
-   Layar form: kepala hijau melengkung (logo, sapaan, maskot yang bereaksi) dengan kartu putih menimpa di bawahnya. */
-.lg-mhero{display:none}
+/* HP & tablet portrait: kartu memenuhi layar */
 @media(max-width:900px){
-  .lg-page{--mt:calc(env(safe-area-inset-top,0px) + clamp(50px,11vw,104px));--mb:calc(env(safe-area-inset-bottom,0px) + max(80px,13vw));display:block;min-height:100dvh;padding:var(--mt) 14px var(--mb)}
-  .lg-stage{width:100%;max-width:560px;margin:0 auto;min-height:calc(100dvh - var(--mt) - var(--mb));border-radius:34px;border:1px solid var(--line);box-shadow:0 22px 48px rgba(90,70,40,.18);grid-template-columns:minmax(0,1fr);animation:lgRise .55s cubic-bezier(.2,.7,.2,1) both}
+  .lg-page{padding:0;display:block;min-height:100dvh}
+  .lg-stage{width:100%;min-height:100dvh;border-radius:0;border:0;box-shadow:none;grid-template-columns:minmax(0,1fr);animation:none}
   .lg-stage.open .lg-art{transform:translateX(calc(100% + 80px))}
   .lg-side,.lg-knob{display:none}
-  .lg-theme{top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:38px;height:38px}
-  /* Sulur menjuntai di atas tepi kartu; semak di dasar tetap di belakang kartu */
-  .lg-page .lg-vines{z-index:6}
-  .lg-page .lg-leaves{z-index:0}
-
-  /* --- Layar sambutan --- */
-  .lg-cover{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;text-align:center;padding:84px 24px 28px}
-  .lg-cover-brand{left:26px;top:26px;transform:none}
-  .lg-cover-brand .lg-logo-img{height:30px}
-  .lg-cover .lg-scene.crowd{order:-1;flex:0 0 auto;width:min(94%,420px);margin:auto 0 8px;transform:none}
-  .lg-cover-text{width:100%;display:flex;flex-direction:column;align-items:center}
-  .lg-cover h1{font-size:clamp(27px,7.6vw,36px);line-height:1.1;margin:0}
-  .lg-cover-text p{display:block;margin:12px 0 22px;max-width:320px;font-size:14px;line-height:1.6}
-  .lg-enter{display:inline-flex;justify-content:center;width:100%;max-width:340px;height:56px;border:0;background:#fffdf8;color:#3b6350;font-size:16px;box-shadow:0 8px 0 #2d5040,0 14px 24px rgba(20,45,33,.28);transition:transform .15s,box-shadow .15s}
-  .lg-enter:hover{background:#fffdf8;color:#3b6350;transform:none}
-  .lg-enter:active{transform:translateY(5px);box-shadow:0 3px 0 #2d5040,0 6px 12px rgba(20,45,33,.25)}
-  .lg-enter svg{animation:lgNudge 1.5s ease-in-out infinite}
-  .lg-hint{margin-top:18px!important;justify-content:center;font-size:11.5px!important}
-  .lg-cover .s1{left:-60px;bottom:-70px;width:190px;height:190px}
-  .lg-cover .s2{right:-14px;top:70px;width:76px;height:76px}
-  .lg-cover .s3{left:46%;top:18px;width:40px;height:40px;border-width:10px}
-  .lg-cover .s4{right:-50px;bottom:34%;width:120px;height:120px;border-width:18px}
-
-  /* --- Layar form --- */
-  .lg-formside{padding:0 0 22px;gap:0;justify-content:flex-start}
-  .lg-formtop,.lg-head,.lg-help{display:none}
-  .lg-mhero{position:relative;display:block;overflow:hidden;padding:22px 22px 58px;color:#fff;border-radius:0 0 36px 36px;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%)}
-  .lg-mhero>*:not(.lg-shape){position:relative;z-index:1}
-  .lg-mhero .lg-logo-img{height:30px}
-  .lg-mtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .lg-mback{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1.5px solid #ffffff59;border-radius:999px;background:#ffffff26;color:#fff;font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .lg-mrow{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:10px}
-  .lg-mrow>div:first-child{flex:1 1 0;min-width:0}
-  .lg-mrow h2{margin:0 0 8px;font-size:clamp(22px,6.2vw,28px);line-height:1.1;color:#fff}
-  .lg-mrow p{margin:0;max-width:150px;font-size:12.5px;line-height:1.5;font-weight:600;color:#ffffffe0}
-  /* Peti + lima maskot yang sama seperti layar sambutan, diperkecil dan sejajar rapi */
-  .lg-mhero .lg-scene.crowd{flex:0 0 min(58%,230px);width:min(58%,230px);margin:0 -8px -8px 0}
-  .lg-mhero .lg-front{padding-right:0}
-  .lg-mhero .s1{left:-50px;bottom:-62px;width:150px;height:150px}
-  .lg-mhero .s2{right:30%;top:-20px;width:70px;height:70px;transform:rotate(18deg)}
-  .lg-mhero .s3,.lg-mhero .s4{display:none}
-  .lg-form{position:relative;z-index:2;width:auto;max-width:none;margin:-32px 16px 0;padding:24px 20px 20px;border-radius:28px;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 30px rgba(70,60,40,.14)}
-  .lg-form.shake{animation:lgShake .45s ease}
-  .lg-input input{height:50px;font-size:16px}
-  .lg-row{margin:2px 0 18px}
-  .lg-foot{margin:auto 0 0;padding-top:18px;text-align:center}
-}
-/* HP pendek (layar kecil atau keyboard terbuka): rapatkan agar semuanya muat */
-@media(max-width:900px) and (max-height:720px){
-  .lg-cover{padding:72px 22px 22px}
-  .lg-cover .lg-scene.crowd{width:min(78%,300px)}
+  .lg-theme{top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:38px;height:38px}
+  .lg-formside{padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 100px);gap:22px;justify-content:flex-start}
+  .lg-formtop{padding-right:50px}
+  .lg-form{max-width:none;margin:auto 0}
+  .lg-foot{margin-top:auto;text-align:center}
+  .lg-back{display:inline-flex}
+  .lg-head{text-align:center;margin-bottom:20px}.lg-head h2{font-size:27px}
+  .lg-cover{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;text-align:center;gap:0;padding:calc(env(safe-area-inset-top,0px) + 76px) 24px calc(env(safe-area-inset-bottom,0px) + 100px)}
+  .lg-cover-brand{left:50%;top:calc(env(safe-area-inset-top,0px) + 22px);transform:translateX(-50%)}
+  .lg-cover .lg-scene{order:-1;transform:scale(.74);margin:-40px 0 -26px}
   .lg-cover-text p{display:none}
-  .lg-cover-text h1{margin-bottom:18px}
-  .lg-cover h1{font-size:25px}
-  .lg-enter{height:52px}
-  .lg-mhero{padding-bottom:50px}
-  .lg-mhero .lg-scene{display:none}
-  .lg-mrow p{max-width:none}
+  .lg-cover h1{font-size:30px;margin-bottom:24px}
+  .lg-hint{justify-content:center}
+  /* Hiasan daun/sulur tampil di atas kartu (tidak menangkap sentuhan) */
+  .lg-page .lg-vines,.lg-page .lg-leaves{z-index:6}
+}
+/* HP pendek (mis. layar kecil atau keyboard terbuka): perkecil maskot dan judul */
+@media(max-width:900px) and (max-height:700px){
+  .lg-cover{padding-top:calc(env(safe-area-inset-top,0px) + 64px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
+  .lg-cover .lg-scene{transform:scale(.6);margin:-58px 0 -49px}
+  .lg-cover h1{font-size:26px;margin-bottom:16px}
+  .lg-head{margin-bottom:14px}.lg-head h2{font-size:24px}
   .lg-field{margin-bottom:12px}
 }
 @media(max-width:380px){
-  .lg-page{padding-left:10px;padding-right:10px}
-  .lg-stage{border-radius:28px}
-  .lg-cover{padding-left:18px;padding-right:18px}
-  .lg-mhero{padding-left:18px;padding-right:18px}
-  .lg-form{margin-left:12px;margin-right:12px;padding:22px 16px 18px}
+  .lg-formside{padding-left:16px;padding-right:16px}
+  .lg-cover{padding-left:16px;padding-right:16px}
+  .lg-cover h1{font-size:27px}
 }
 /* ===== Pill role & tombol keluar (di dashboard) ===== */
 .role-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#3a3532;white-space:nowrap}
@@ -310,22 +268,25 @@ html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
 .lg-cover-brand .lg-logo-img{height:40px}
 
 /* Panggung ramai: peti produk SR12 + lima maskot (ukuran mengikuti lebar panggung lewat container query) */
-.lg-scene.crowd{display:block;position:relative;width:min(100%,600px);aspect-ratio:700/680;container-type:inline-size;flex:0 0 auto;justify-self:center}
-.lg-scene.crowd.sm{width:min(100%,340px);margin:auto auto 0}
-.lg-side .lg-front{padding-right:0}
+.lg-scene.crowd{display:block;position:relative;width:min(100%,600px);aspect-ratio:700/560;container-type:inline-size;flex:0 0 auto;justify-self:center}
+.lg-scene.crowd.sm{width:min(100%,380px);margin:auto auto 0}
 .lg-crate{position:absolute;left:0;top:0;width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 10px 14px #0f2c1f30);pointer-events:none}
 .lg-crew{position:absolute;inset:0;pointer-events:none}
-.lg-crew .mascot{position:absolute;bottom:16.5cqw;width:38cqw!important;height:38cqw!important;pointer-events:auto;cursor:pointer}
-.lg-crew .c1{left:-5%;z-index:2}.lg-crew .c2{left:13%;z-index:3}.lg-crew .c3{left:28%;width:44cqw!important;height:44cqw!important;z-index:5}.lg-crew .c4{left:49%;z-index:3}.lg-crew .c5{left:67%;z-index:2}
-/* Dua tingkat: maskot lama (animasi) berdiri di anak tangga, maskot baru (statis) berderet rapi di lantai depan */
-.lg-step{position:absolute;left:-3%;right:-3%;bottom:14.5cqw;height:4cqw;z-index:1;border-radius:2cqw;background:linear-gradient(#f4e6c8 0 55%,#d9c28f 55%);box-shadow:0 1.4cqw 2cqw #0f2c1f40;pointer-events:none}
-.lg-front{position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:1.6cqw;pointer-events:none}
-/* Di komputer, kantong QR menutupi tepi kanan panggung: barisan depan dirapatkan ke kiri */
-@media(min-width:901px){.lg-front{padding-right:11cqw}}
-.lg-front .mascot{height:16cqw!important;flex:0 0 auto}
-.lg-front [data-ch=belanja]{width:11.4cqw!important}.lg-front [data-ch=gomilku]{width:9.9cqw!important}.lg-front [data-ch=balerina]{width:9.9cqw!important}
-.lg-front [data-ch=hijabi]{width:13.4cqw!important}.lg-front [data-ch=tani]{width:12.6cqw!important}
+.lg-crew .mascot{position:absolute;bottom:-1cqw;width:31cqw!important;height:31cqw!important;pointer-events:none;cursor:default}
+/* Satu kelompok besar: 10 maskot satu ukuran berselang-seling (genap di depan, ganjil sedikit di belakang dan lebih tinggi) */
+.lg-crew .k0{left:-9.0cqw;z-index:3}
+.lg-crew .k1{left:-0.5cqw;z-index:2}.lg-crew .k1{bottom:6cqw}
+.lg-crew .k2{left:8.0cqw;z-index:3}
+.lg-crew .k3{left:16.5cqw;z-index:2}.lg-crew .k3{bottom:6cqw}
+.lg-crew .k4{left:25.0cqw;z-index:3}
+.lg-crew .k5{left:33.5cqw;z-index:2}.lg-crew .k5{bottom:6cqw}
+.lg-crew .k6{left:42.0cqw;z-index:3}
+.lg-crew .k7{left:50.5cqw;z-index:2}.lg-crew .k7{bottom:6cqw}
+.lg-crew .k8{left:59.0cqw;z-index:3}
+.lg-crew .k9{left:67.5cqw;z-index:2}.lg-crew .k9{bottom:6cqw}
 .lg-scene.crowd .lg-spark{z-index:6}
 /* Panggung ramai: timpa aturan skala lama (dulu untuk satu maskot) */
 .lg-cover .lg-scene.crowd{transform:none;margin:0}
 @media(min-width:901px) and (max-height:760px){.lg-cover .lg-scene.crowd{width:min(100%,480px)}}
+@media(max-width:900px){.lg-cover .lg-scene.crowd{order:-1;transform:none;margin:-8px 0 6px;width:min(96vw,460px)}}
+@media(max-width:900px) and (max-height:700px){.lg-cover .lg-scene.crowd{margin:-6px 0 -4px;width:min(78vw,330px)}}

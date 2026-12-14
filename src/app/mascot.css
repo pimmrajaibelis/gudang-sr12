@@ -114,4 +114,10 @@ html[data-calm="on"] .mc *{animation-duration:.01ms!important;animation-iteratio
 .mc[data-ch="jas"] .mc-upbox{animation-name:mc-breathe-jas}
 
 /* ===== Maskot statis (belanja, gomilku, balerina): satu gambar utuh, tanpa animasi apa pun ===== */
-.mc-still-img{position:absolute;left:50%;bottom:3%;width:auto;max-width:100%;display:block;transform:translateX(-50%);filter:drop-shadow(0 .8cqw 1cqw rgba(60,40,10,.12));-webkit-user-drag:none}
+.mc-still-in,.mc-still-sway{position:absolute;inset:0;display:block}
+.mc-still-in{animation:mc-in .55s cubic-bezier(.2,.9,.3,1.2) both}
+.mc-still-sway{transform-origin:50% 97%;animation:mc-still-idle 4.8s ease-in-out infinite var(--delay,0s)}
+.mc-still-img{position:absolute;left:0;right:0;margin:0 auto;bottom:3%;width:auto;max-width:100%;display:block;transform-origin:50% 100%;animation:mc-breathe 3.6s ease-in-out infinite var(--delay,0s);filter:drop-shadow(0 .8cqw 1cqw rgba(60,40,10,.12));-webkit-user-drag:none}
+@keyframes mc-still-idle{0%,100%{transform:rotate(-1.4deg) translateY(0)}50%{transform:rotate(1.4deg) translateY(-1.2%)}}
+/* variasi tempo supaya tiap karakter tidak bergerak serempak */
+.mc[data-ch="balerina"] .mc-still-sway{animation-duration:3.8s}.mc[data-ch="hijabi"] .mc-still-sway{animation-duration:4.4s}.mc[data-ch="belanja"] .mc-still-sway{animation-duration:5.2s}.mc[data-ch="tani"] .mc-still-sway{animation-duration:4.1s}.mc[data-ch="gomilku"] .mc-still-sway{animation-duration:4.6s}

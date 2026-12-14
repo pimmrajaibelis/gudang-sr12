@@ -4,7 +4,7 @@ import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, u
 import LeafBorder from "../../components/LeafBorder";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
-import Mascot, { type Pose } from "../../components/Mascot";
+import Mascot from "../../components/Mascot";
 import SrCrate from "../../components/SrCrate";
 
 type Phase = "idle" | "typing" | "loading" | "error" | "success";
@@ -32,28 +32,26 @@ const Shapes = () => (
   </>
 );
 
-/** Lima maskot SR12 (animasi, di anak tangga) + lima maskot baru (statis, barisan depan) berkumpul di depan peti terbuka berisi semua produk; pose semuanya mengikuti status form. */
-const CREW: { skin: string; cls: string; delay: number }[] = [
-  { skin: "ninja", cls: "c1", delay: 0.4 },
-  { skin: "jas", cls: "c2", delay: 1.1 },
-  { skin: "paket", cls: "c3", delay: 0 },
-  { skin: "pemancing", cls: "c4", delay: 0.8 },
-  { skin: "petani", cls: "c5", delay: 1.5 },
+/** Sepuluh maskot satu ukuran dalam satu kelompok besar, selang-seling: semuanya hanya animasi idle dan tidak bisa diklik. */
+const CREW: { skin: string; delay: number }[] = [
+  { skin: "ninja", delay: 0.4 },
+  { skin: "belanja", delay: 0.7 },
+  { skin: "jas", delay: 1.1 },
+  { skin: "hijabi", delay: 2.1 },
+  { skin: "paket", delay: 0 },
+  { skin: "tani", delay: 1.3 },
+  { skin: "pemancing", delay: 0.8 },
+  { skin: "gomilku", delay: 3.0 },
+  { skin: "petani", delay: 1.5 },
+  { skin: "balerina", delay: 1.9 },
 ];
-/** Maskot baru: statis (tanpa animasi), berderet di lantai depan, sejajar rapi dan tidak saling menimpa. */
-const FRONT = ["belanja", "hijabi", "tani", "gomilku", "balerina"];
-const POSE: Record<Phase, Pose> = { idle: "wave", typing: "check", loading: "carry", error: "warn", success: "celebrate" };
-function Scene({ pose, className = "" }: { pose: Pose; className?: string }) {
+function Scene({ className = "" }: { className?: string }) {
   return (
     <div className={`lg-scene crowd ${className}`}>
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
       <SrCrate />
-      <i className="lg-step" aria-hidden="true" />
       <div className="lg-crew">
-        {CREW.map((m) => <Mascot key={m.skin} skin={m.skin} pose={pose} size={220} delay={m.delay} className={`crew ${m.cls}`} title="Klik aku!" />)}
-      </div>
-      <div className="lg-front">
-        {FRONT.map((k) => <Mascot key={k} skin={k} size={110} />)}
+        {CREW.map((m, i) => <Mascot key={m.skin} skin={m.skin} pose="wave" size={220} delay={m.delay} interactive={false} className={`crew k${i}`} />)}
       </div>
     </div>
   );
@@ -180,22 +178,6 @@ export default function LoginPage() {
       <div ref={stageRef} className={`lg-stage${open ? " open" : ""}${drag ? " dragging" : ""}`} style={stageStyle}>
         {/* Form (tersembunyi sampai panel dibuka) */}
         <section className="lg-formside" aria-hidden={!open}>
-          {/* Kepala hijau khusus HP: logo, tombol kembali, sapaan, dan peti + lima maskot yang bereaksi pada status form */}
-          <div className="lg-mhero" aria-hidden={!open}>
-            <Shapes />
-            <div className="lg-mtop">
-              <img className="lg-logo-img" src="/brand/logo-sr12-khalifa-white.png" alt="SR12 Khalifa" width={1128} height={239} />
-              <button type="button" className="lg-mback" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
-            </div>
-            <div className="lg-mrow">
-              <div>
-                <h2>Selamat datang</h2>
-                <p>Masuk untuk lanjut ke dashboard gudang.</p>
-              </div>
-              <Scene pose={POSE[phase]} className="mh" />
-            </div>
-          </div>
-
           <div className="lg-formtop">
             <div className="lg-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
             <button type="button" className="lg-back" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
@@ -272,7 +254,7 @@ export default function LoginPage() {
               <button type="button" className="lg-enter" onClick={reveal}>Masuk {Icon.arrow}</button>
               <p className="lg-hint">{Icon.arrow} Atau tarik panel ini ke kanan</p>
             </div>
-            <Scene pose={POSE[phase]} />
+            <Scene />
           </div>
 
           {/* Ringkasan (saat form terbuka) */}
@@ -283,7 +265,7 @@ export default function LoginPage() {
             <ul className="lg-feats">
               {FEATURES.map((f) => <li key={f}><i>{Icon.check}</i>{f}</li>)}
             </ul>
-            <Scene pose={POSE[phase]} className="sm" />
+            <Scene className="sm" />
           </div>
         </aside>
 
