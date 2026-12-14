@@ -180,6 +180,22 @@ export default function LoginPage() {
       <div ref={stageRef} className={`lg-stage${open ? " open" : ""}${drag ? " dragging" : ""}`} style={stageStyle}>
         {/* Form (tersembunyi sampai panel dibuka) */}
         <section className="lg-formside" aria-hidden={!open}>
+          {/* Kepala hijau khusus HP: logo, tombol kembali, sapaan, dan peti + lima maskot yang bereaksi pada status form */}
+          <div className="lg-mhero" aria-hidden={!open}>
+            <Shapes />
+            <div className="lg-mtop">
+              <img className="lg-logo-img" src="/brand/logo-sr12-khalifa-white.png" alt="SR12 Khalifa" width={1128} height={239} />
+              <button type="button" className="lg-mback" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
+            </div>
+            <div className="lg-mrow">
+              <div>
+                <h2>Selamat datang</h2>
+                <p>Masuk untuk lanjut ke dashboard gudang.</p>
+              </div>
+              <Scene pose={POSE[phase]} className="mh" />
+            </div>
+          </div>
+
           <div className="lg-formtop">
             <div className="lg-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
             <button type="button" className="lg-back" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
