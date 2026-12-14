@@ -32,7 +32,7 @@ const Shapes = () => (
   </>
 );
 
-/** Lima maskot SR12 berkumpul di depan peti terbuka berisi semua produk; pose semuanya mengikuti status form. */
+/** Lima maskot SR12 (animasi, di anak tangga) + lima maskot baru (statis, barisan depan) berkumpul di depan peti terbuka berisi semua produk; pose semuanya mengikuti status form. */
 const CREW: { skin: string; cls: string; delay: number }[] = [
   { skin: "ninja", cls: "c1", delay: 0.4 },
   { skin: "jas", cls: "c2", delay: 1.1 },
@@ -40,14 +40,20 @@ const CREW: { skin: string; cls: string; delay: number }[] = [
   { skin: "pemancing", cls: "c4", delay: 0.8 },
   { skin: "petani", cls: "c5", delay: 1.5 },
 ];
+/** Maskot baru: statis (tanpa animasi), berderet di lantai depan, sejajar rapi dan tidak saling menimpa. */
+const FRONT = ["belanja", "hijabi", "tani", "gomilku", "balerina"];
 const POSE: Record<Phase, Pose> = { idle: "wave", typing: "check", loading: "carry", error: "warn", success: "celebrate" };
 function Scene({ pose, className = "" }: { pose: Pose; className?: string }) {
   return (
     <div className={`lg-scene crowd ${className}`}>
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
       <SrCrate />
+      <i className="lg-step" aria-hidden="true" />
       <div className="lg-crew">
         {CREW.map((m) => <Mascot key={m.skin} skin={m.skin} pose={pose} size={220} delay={m.delay} className={`crew ${m.cls}`} title="Klik aku!" />)}
+      </div>
+      <div className="lg-front">
+        {FRONT.map((k) => <Mascot key={k} skin={k} size={110} />)}
       </div>
     </div>
   );

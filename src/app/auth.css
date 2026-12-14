@@ -268,15 +268,23 @@ html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
 .lg-cover-brand .lg-logo-img{height:40px}
 
 /* Panggung ramai: peti produk SR12 + lima maskot (ukuran mengikuti lebar panggung lewat container query) */
-.lg-scene.crowd{display:block;position:relative;width:min(100%,640px);aspect-ratio:700/560;container-type:inline-size;flex:0 0 auto;justify-self:center}
+.lg-scene.crowd{display:block;position:relative;width:min(100%,600px);aspect-ratio:700/680;container-type:inline-size;flex:0 0 auto;justify-self:center}
 .lg-scene.crowd.sm{width:min(100%,380px);margin:auto auto 0}
 .lg-crate{position:absolute;left:0;top:0;width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 10px 14px #0f2c1f30);pointer-events:none}
 .lg-crew{position:absolute;inset:0;pointer-events:none}
-.lg-crew .mascot{position:absolute;bottom:-1%;width:38cqw!important;height:38cqw!important;pointer-events:auto;cursor:pointer}
+.lg-crew .mascot{position:absolute;bottom:16.5cqw;width:38cqw!important;height:38cqw!important;pointer-events:auto;cursor:pointer}
 .lg-crew .c1{left:-5%;z-index:2}.lg-crew .c2{left:13%;z-index:3}.lg-crew .c3{left:28%;width:44cqw!important;height:44cqw!important;z-index:5}.lg-crew .c4{left:49%;z-index:3}.lg-crew .c5{left:67%;z-index:2}
+/* Dua tingkat: maskot lama (animasi) berdiri di anak tangga, maskot baru (statis) berderet rapi di lantai depan */
+.lg-step{position:absolute;left:-3%;right:-3%;bottom:14.5cqw;height:4cqw;z-index:1;border-radius:2cqw;background:linear-gradient(#f4e6c8 0 55%,#d9c28f 55%);box-shadow:0 1.4cqw 2cqw #0f2c1f40;pointer-events:none}
+.lg-front{position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:1.6cqw;pointer-events:none}
+/* Di komputer, kantong QR menutupi tepi kanan panggung: barisan depan dirapatkan ke kiri */
+@media(min-width:901px){.lg-front{padding-right:11cqw}}
+.lg-front .mascot{height:16cqw!important;flex:0 0 auto}
+.lg-front [data-ch=belanja]{width:11.4cqw!important}.lg-front [data-ch=gomilku]{width:9.9cqw!important}.lg-front [data-ch=balerina]{width:9.9cqw!important}
+.lg-front [data-ch=hijabi]{width:13.4cqw!important}.lg-front [data-ch=tani]{width:12.6cqw!important}
 .lg-scene.crowd .lg-spark{z-index:6}
 /* Panggung ramai: timpa aturan skala lama (dulu untuk satu maskot) */
 .lg-cover .lg-scene.crowd{transform:none;margin:0}
-@media(min-width:901px) and (max-height:760px){.lg-cover .lg-scene.crowd{width:min(100%,520px)}}
+@media(min-width:901px) and (max-height:760px){.lg-cover .lg-scene.crowd{width:min(100%,480px)}}
 @media(max-width:900px){.lg-cover .lg-scene.crowd{order:-1;transform:none;margin:-8px 0 6px;width:min(96vw,460px)}}
 @media(max-width:900px) and (max-height:700px){.lg-cover .lg-scene.crowd{margin:-6px 0 -4px;width:min(78vw,330px)}}

@@ -6,18 +6,29 @@ import { createContext, CSSProperties, useContext, useEffect, useRef, useState }
  * - Idle: dada naik-turun pelan (badan atas "bernapas") dan tubuh bergoyang sedikit.
  * - Lengan/properti dipisah jadi lapisan sendiri (public/mascots/<id>-<lengan>.webp) sehingga tangan ikut bergerak ekspresif.
  * - Klik: setiap karakter punya aksi khas + efek partikel sendiri.
+
+ * - Maskot baru (belanja, gomilku, balerina, hijabi, tani, hantu, gotik) masih statis: satu gambar utuh, tanpa animasi apa pun.
  * Badan atas dan kaki memakai gambar yang sama, dipotong di pinggang (waist) agar hanya badan atas yang bernapas.
  */
 export const SkinContext = createContext<string>("paket");
 
 type Anim = "nod" | "vanish" | "hop" | "cast" | "stomp";
 type Arm = { name: string; x: number; y: number; w: number; h: number; px: number; py: number };
-export const SKINS = [
+type Skin = { id: string; label: string; blurb: string; w: number; h: number; waist: number; anim: Anim; dur: number; say: string; arms: Arm[]; still?: boolean };
+export const SKINS: Skin[] = [
   { id: "jas", label: "Jas", blurb: "Rapi dan siap lapor", w: 416, h: 590, waist: 0.8, anim: "nod" as Anim, dur: 1250, say: "Siap, beres! 👍", arms: [{ name: "thumb", x: 71.972, y: 34.676, w: 28.374, h: 28.205, px: 10.37, py: 34.63 }, { name: "tablet", x: 0.173, y: 42.979, w: 43.426, h: 35.287, px: 66.53, py: 4.15 }] as Arm[] },
   { id: "ninja", label: "Ninja", blurb: "Cepat dan senyap", w: 513, h: 600, waist: 0.677, anim: "vanish" as Anim, dur: 1600, say: "Hiyaa!", arms: [{ name: "throw", x: 66.152, y: 27.938, w: 34.129, h: 27.098, px: 11.11, py: 65.04 }, { name: "chop", x: 33.848, y: 44.245, w: 23.736, h: 18.705, px: -1.78, py: 71.15 }] as Arm[] },
   { id: "paket", label: "Paket", blurb: "Antar tepat waktu", w: 461, h: 622, waist: 0.722, anim: "hop" as Anim, dur: 1150, say: "Paket sampai! 📦", arms: [{ name: "box", x: 44.219, y: 43.519, w: 55.781, h: 28.472, px: 35.57, py: 93.5 }] as Arm[] },
   { id: "pemancing", label: "Pemancing", blurb: "Sabar, pasti dapat", w: 532, h: 589, waist: 0.718, anim: "cast" as Anim, dur: 1500, say: "Strike! 🎣", arms: [{ name: "rod", x: -0.271, y: 1.711, w: 41.137, h: 75.428, px: 76.97, py: 60.45 }, { name: "bucket", x: 76.184, y: 45.844, w: 23.951, h: 46.088, px: 13.56, py: 4.51 }] as Arm[] },
   { id: "petani", label: "Petani", blurb: "Panen stok melimpah", w: 521, h: 581, waist: 0.797, anim: "stomp" as Anim, dur: 1600, say: "Panen! 🌾", arms: [{ name: "fork", x: 61.05, y: 8.426, w: 39.227, h: 91.822, px: 5.99, py: 44.53 }, { name: "crate", x: 0.276, y: 37.546, w: 41.16, h: 38.29, px: 72.82, py: 67.96 }] as Arm[] },
+  // Maskot baru: gambar utuh (belum dipisah per lapisan), sementara TANPA animasi. `still: true` = tidak bernapas/bergoyang dan tidak ada aksi klik.
+  { id: "belanja", label: "Belanja", blurb: "Belanja sayur segar", w: 464, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "gomilku", label: "GoMilku", blurb: "Segar tiap hari", w: 400, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "balerina", label: "Balerina", blurb: "Ringan dan gemulai", w: 401, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "hijabi", label: "Hijabi", blurb: "Belanja penuh semangat", w: 545, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "tani", label: "Tani", blurb: "Rajin dan ceria", w: 512, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "hantu", label: "Hantu", blurb: "Seram tapi ramah", w: 599, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "gotik", label: "Gotik", blurb: "Gelap dan bergaya", w: 592, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
 ];
 export const DEFAULT_SKIN = "paket";
 const MAX_H = 622;
@@ -100,6 +111,16 @@ export default function Mascot({ pose = "wave", size = 160, className = "", skin
   }
 
   const bh = (94 * ch.h) / MAX_H; // tinggi sprite (% tinggi kotak)
+  if (ch.still) {
+    // Tanpa animasi: tidak ada napas, goyang, masuk, bayangan bergerak, maupun aksi klik.
+    return (
+      <div className={`mascot mc mc-still ${className}`} data-ch={ch.id} data-pose={pose} title={title} onClick={onClick}
+        style={{ width: size, height: size, flex: "0 0 auto" } as CSSProperties}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="mc-still-img" src={`/mascots/${ch.id}.webp`} alt="" draggable={false} style={{ height: `${bh}%` }} />
+      </div>
+    );
+  }
   const bw = (94 * ch.w) / MAX_H; // lebar sprite (% lebar kotak)
   const src = `/mascots/${ch.id}.webp`;
   return (

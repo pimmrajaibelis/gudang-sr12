@@ -112,3 +112,6 @@ html[data-calm="on"] .mc *{animation-duration:.01ms!important;animation-iteratio
 /* Jas: titik potong badan di bawah ujung jas (celana) supaya tidak ada bagian jas yang terbelah, napas hanya vertikal */
 @keyframes mc-breathe-jas{0%,100%{transform:scale(1,1)}50%{transform:scale(1,1.024)}}
 .mc[data-ch="jas"] .mc-upbox{animation-name:mc-breathe-jas}
+
+/* ===== Maskot statis (belanja, gomilku, balerina): satu gambar utuh, tanpa animasi apa pun ===== */
+.mc-still-img{position:absolute;left:50%;bottom:3%;width:auto;max-width:100%;display:block;transform:translateX(-50%);filter:drop-shadow(0 .8cqw 1cqw rgba(60,40,10,.12));-webkit-user-drag:none}

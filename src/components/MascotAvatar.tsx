@@ -4,12 +4,19 @@ export const AVATARS = [
   { id: "ninja", label: "Ninja", bg: "#fbe3cf" },
   { id: "paket", label: "Paket", bg: "#f7e2a4" },
   { id: "pemancing", label: "Pemancing", bg: "#cfe8dc" },
-  { id: "petani", label: "Petani", bg: "#f3ead6" }
+  { id: "petani", label: "Petani", bg: "#f3ead6" },
+  { id: "belanja", label: "Belanja", bg: "#f8d7dc" },
+  { id: "gomilku", label: "GoMilku", bg: "#d6e6f7" },
+  { id: "balerina", label: "Balerina", bg: "#fbd9e8" },
+  { id: "hijabi", label: "Hijabi", bg: "#fbd3dd" },
+  { id: "tani", label: "Tani", bg: "#dcebc8" },
+  { id: "hantu", label: "Hantu", bg: "#e2d9ee" },
+  { id: "gotik", label: "Gotik", bg: "#ecd2d2" }
 ] as const;
 type P = { avatar: string; photo?: string; name: string; color: string };
 const INK = "#3a3532";
 
-/** Avatar profil: wajah salah satu dari lima karakter maskot, foto unggahan, atau inisial. */
+/** Avatar profil: wajah salah satu dari dua belas karakter maskot, foto unggahan, atau inisial. */
 export default function ProfileAvatar({ profile, size = 40 }: { profile: P; size?: number }) {
   if (profile.avatar === "photo" && profile.photo) return <img src={profile.photo} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block" }} />;
   if (profile.avatar === "initials") {
