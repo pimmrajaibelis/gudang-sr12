@@ -32,18 +32,18 @@ const Shapes = () => (
   </>
 );
 
-/** Sepuluh maskot satu ukuran dalam satu kelompok besar, selang-seling: semuanya hanya animasi idle dan tidak bisa diklik. */
-const CREW: { skin: string; delay: number }[] = [
+/** Desktop: sepuluh maskot satu ukuran dalam satu kelompok besar, selang-seling: semuanya hanya animasi idle dan tidak bisa diklik. Di mobile (<=900px) maskot cewe disembunyikan dan lima cowo mengisi barisan penuh (lihat auth.css). */
+const CREW: { skin: string; delay: number; girl?: boolean }[] = [
   { skin: "ninja", delay: 0.4 },
-  { skin: "belanja", delay: 0.7 },
+  { skin: "belanja", delay: 0.7, girl: true },
   { skin: "jas", delay: 1.1 },
-  { skin: "hijabi", delay: 2.1 },
+  { skin: "hijabi", delay: 2.1, girl: true },
   { skin: "paket", delay: 0 },
-  { skin: "tani", delay: 1.3 },
+  { skin: "tani", delay: 1.3, girl: true },
   { skin: "pemancing", delay: 0.8 },
-  { skin: "gomilku", delay: 3.0 },
+  { skin: "gomilku", delay: 3.0, girl: true },
   { skin: "petani", delay: 1.5 },
-  { skin: "balerina", delay: 1.9 },
+  { skin: "balerina", delay: 1.9, girl: true },
 ];
 function Scene({ className = "" }: { className?: string }) {
   return (
@@ -51,7 +51,7 @@ function Scene({ className = "" }: { className?: string }) {
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
       <SrCrate />
       <div className="lg-crew">
-        {CREW.map((m, i) => <Mascot key={m.skin} skin={m.skin} pose="wave" size={220} delay={m.delay} interactive={false} className={`crew k${i}`} />)}
+        {CREW.map((m, i) => <Mascot key={m.skin} skin={m.skin} pose="wave" size={220} delay={m.delay} interactive={false} className={`crew k${i}${m.girl ? " girl" : ""}`} />)}
       </div>
     </div>
   );

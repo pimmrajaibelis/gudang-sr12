@@ -284,6 +284,14 @@ html[data-theme="dark"] .qa-warn{background:#4a3a24;color:#f1d3a4}
 .lg-crew .k7{left:50.5cqw;z-index:2}.lg-crew .k7{bottom:6cqw}
 .lg-crew .k8{left:59.0cqw;z-index:3}
 .lg-crew .k9{left:67.5cqw;z-index:2}.lg-crew .k9{bottom:6cqw}
+/* Mobile: hanya maskot cowo (lima), mengisi barisan penuh; maskot cewe disembunyikan */
+@media(max-width:900px){
+.lg-crew .girl{display:none}
+.lg-crew .mascot{width:36cqw!important;height:36cqw!important;bottom:-1cqw}
+.lg-crew .k0{left:-5cqw;z-index:3}.lg-crew .k2{left:13.5cqw;z-index:3}
+.lg-crew .k4{left:30cqw;width:40cqw!important;height:40cqw!important;z-index:4}
+.lg-crew .k6{left:50.5cqw;z-index:3}.lg-crew .k8{left:69cqw;z-index:3}
+}
 .lg-scene.crowd .lg-spark{z-index:6}
 /* Panggung ramai: timpa aturan skala lama (dulu untuk satu maskot) */
 .lg-cover .lg-scene.crowd{transform:none;margin:0}

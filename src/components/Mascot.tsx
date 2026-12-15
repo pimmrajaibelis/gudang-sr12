@@ -118,7 +118,7 @@ export default function Mascot({ pose = "wave", size = 160, className = "", skin
         style={{ width: size, height: size, flex: "0 0 auto", "--delay": `${-delay}s` } as CSSProperties}>
         <span className="mc-still-in"><span className="mc-still-sway">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="mc-still-img" src={`/mascots/${ch.id}.webp`} alt="" draggable={false} style={{ height: `${bh}%` }} />
+          <img className="mc-still-img" src={`/mascots/${ch.id}.webp`} alt="" draggable={false} loading="lazy" style={{ height: `${bh}%` }} />
         </span></span>
       </div>
     );
