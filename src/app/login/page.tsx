@@ -45,9 +45,19 @@ const CREW: { skin: string; delay: number; girl?: boolean }[] = [
   { skin: "petani", delay: 1.5 },
   { skin: "balerina", delay: 1.9, girl: true },
 ];
+/** Animasi intro (produk jatuh, maskot melompat, lakban menempel) hanya sekali per kunjungan, walau Scene dipasang ulang. */
+let introDone = false;
+const INTRO_MS = 4300;
+
 function Scene({ className = "" }: { className?: string }) {
+  const [intro, setIntro] = useState(!introDone);
+  useEffect(() => {
+    if (!intro) return;
+    const t = window.setTimeout(() => { introDone = true; setIntro(false); }, INTRO_MS);
+    return () => window.clearTimeout(t);
+  }, [intro]);
   return (
-    <div className={`lg-scene crowd ${className}`}>
+    <div className={`lg-scene crowd ${intro ? "intro" : ""} ${className}`}>
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
       <SrCrate />
       <div className="lg-crew">
