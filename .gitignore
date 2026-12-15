@@ -5,3 +5,6 @@ node_modules
 .env.production
 dist
 coverage
+
+.vercel
+.env*
