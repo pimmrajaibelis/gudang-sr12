@@ -3,7 +3,7 @@
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
 import BrandLogo from "../../components/BrandLogo";
-import { BaseDecor, HangDecor, hasOwnDecor } from "../../components/ThemeDecor";
+import { BaseDecor, HalloweenBackdrop, HangDecor, hasOwnDecor } from "../../components/ThemeDecor";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
 import Mascot from "../../components/Mascot";
@@ -185,6 +185,7 @@ export default function LoginPage() {
 
   return (
     <main className="lg-page">
+      {palette === "halloween" && <HalloweenBackdrop view="login" />}
       {hasOwnDecor(palette) ? <HangDecor palette={palette} className="lg-vines" /> : <VineHang className="lg-vines" />}
       {hasOwnDecor(palette) ? <BaseDecor palette={palette} className="lg-leaves" /> : <LeafBorder className="lg-leaves" />}
       <button type="button" className="lg-theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Ganti tema">
