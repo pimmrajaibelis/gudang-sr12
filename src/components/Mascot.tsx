@@ -7,7 +7,7 @@ import { createContext, CSSProperties, useContext, useEffect, useRef, useState }
  * - Lengan/properti dipisah jadi lapisan sendiri (public/mascots/<id>-<lengan>.webp) sehingga tangan ikut bergerak ekspresif.
  * - Klik: setiap karakter punya aksi khas + efek partikel sendiri.
 
- * - Maskot baru (belanja, gomilku, balerina, hijabi, tani, hantu, gotik): satu gambar utuh (belum berlapis), jadi baru punya animasi idle saja (napas dan goyang halus), tanpa aksi klik.
+ * - Maskot baru (belanja, gomilku, balerina, hijabi, tani, butcher, myers, jason, veil): satu gambar utuh (belum berlapis), jadi baru punya animasi idle saja (napas dan goyang halus), tanpa aksi klik.
  * Badan atas dan kaki memakai gambar yang sama, dipotong di pinggang (waist) agar hanya badan atas yang bernapas.
  */
 export const SkinContext = createContext<string>("paket");
@@ -27,8 +27,10 @@ export const SKINS: Skin[] = [
   { id: "balerina", label: "Balerina", blurb: "Ringan dan gemulai", w: 401, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
   { id: "hijabi", label: "Hijabi", blurb: "Belanja penuh semangat", w: 545, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
   { id: "tani", label: "Tani", blurb: "Rajin dan ceria", w: 512, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
-  { id: "hantu", label: "Hantu", blurb: "Seram tapi ramah", w: 599, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
-  { id: "gotik", label: "Gotik", blurb: "Gelap dan bergaya", w: 592, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "butcher", label: "The Butcher", blurb: "Si tukang jagal", w: 471, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "myers", label: "Michael Myers", blurb: "Diam dan mengintai", w: 439, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "jason", label: "Jason", blurb: "Topeng hoki andalan", w: 446, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "veil", label: "The Veil", blurb: "Bayangan berkerudung", w: 410, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
 ];
 export const DEFAULT_SKIN = "paket";
 const MAX_H = 622;

@@ -10,13 +10,15 @@ export const AVATARS = [
   { id: "balerina", label: "Balerina", bg: "#fbd9e8" },
   { id: "hijabi", label: "Hijabi", bg: "#fbd3dd" },
   { id: "tani", label: "Tani", bg: "#dcebc8" },
-  { id: "hantu", label: "Hantu", bg: "#e2d9ee" },
-  { id: "gotik", label: "Gotik", bg: "#ecd2d2" }
+  { id: "butcher", label: "The Butcher", bg: "#e6d8cf" },
+  { id: "myers", label: "Michael Myers", bg: "#d9dfe9" },
+  { id: "jason", label: "Jason", bg: "#dfe6d6" },
+  { id: "veil", label: "The Veil", bg: "#e0d6e4" }
 ] as const;
 type P = { avatar: string; photo?: string; name: string; color: string };
 const INK = "#3a3532";
 
-/** Avatar profil: wajah salah satu dari dua belas karakter maskot, foto unggahan, atau inisial. */
+/** Avatar profil: wajah salah satu dari empat belas karakter maskot, foto unggahan, atau inisial. */
 export default function ProfileAvatar({ profile, size = 40 }: { profile: P; size?: number }) {
   if (profile.avatar === "photo" && profile.photo) return <img src={profile.photo} alt="" width={size} height={size} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block" }} />;
   if (profile.avatar === "initials") {
