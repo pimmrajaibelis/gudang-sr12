@@ -1,0 +1,27 @@
+/* Hiasan per tema (komponen ThemeDecor). Tema default "kardus" tetap memakai sulur daun (leaves.css). */
+.dc .d1{fill:var(--d1)}.dc .d2{fill:var(--d2)}.dc .d3{fill:var(--d3)}.dc .d4{fill:var(--d4)}.dc .d5{fill:var(--d5)}.dc .d6{fill:var(--d6)}.dc .d7{fill:var(--d7)}
+.dc .dst{fill:none;stroke:var(--ds);stroke-width:3.6;stroke-linecap:round}
+.dc .dst.d2{stroke:var(--d2)}.dc .dst.d3{stroke:var(--d3)}
+.dc .dsw{stroke-width:4.4}.dc .dtn{stroke-width:2.2}
+.dc .dkelp{stroke:var(--dk);stroke-width:3.4}
+.dc .dbr{fill:none;stroke:var(--dbr);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.dc .dtw{stroke-width:2.6}
+.dc .dline{fill:none;stroke:#fff;stroke-opacity:.45;stroke-width:1.6;stroke-linecap:round}
+.dc .dbub{fill:var(--d6);fill-opacity:.25;stroke:var(--d3);stroke-width:1.6}
+.dc .dray{stroke:var(--d3);stroke-width:5;opacity:.8}
+.dc .lf-v{stroke:#fff;stroke-opacity:.38}
+
+html[data-palette="samudra"] .dc{--d1:#cfe3f2;--d2:#a9cbe6;--d3:#7fb0d6;--d4:#3f6fa0;--d5:#f6d8aa;--d6:#fff;--d7:#5d8fbd;--ds:#5d8fbd;--dk:#4f86b3;--dbr:#6b5a4a}
+html[data-palette="samudra"][data-theme="dark"] .dc{--d1:#2f4660;--d2:#3a5877;--d3:#4a7096;--d4:#6a9ac8;--d5:#b79a68;--d6:#cfe3f2;--d7:#4a7096;--ds:#4a7096;--dk:#5885b3}
+html[data-palette="lavender"] .dc{--d1:#e3d9f3;--d2:#c9b8e8;--d3:#a78fd6;--d4:#7a62a8;--d5:#f6cadb;--d6:#fff;--d7:#86ad94;--ds:#8f7bb8;--dbr:#6b5a4a}
+html[data-palette="lavender"][data-theme="dark"] .dc{--d1:#443a5c;--d2:#5a4b78;--d3:#8a72b8;--d4:#b39ddf;--d5:#b87f98;--d6:#e6dcf4;--d7:#4a7059;--ds:#6e5a96}
+html[data-palette="sakura"] .dc{--d1:#fbe3ea;--d2:#f6c1d1;--d3:#ec97b2;--d4:#c0587a;--d5:#fff0c9;--d6:#fff;--d7:#9bc2a6;--ds:#a07a6a;--dbr:#8a6a5a}
+html[data-palette="sakura"][data-theme="dark"] .dc{--d1:#573844;--d2:#7a4d5f;--d3:#a35f7a;--d4:#e393ad;--d5:#d8c58f;--d6:#fbeef1;--d7:#4a7059;--ds:#7a5f58;--dbr:#7a5f58}
+html[data-palette="senja"] .dc{--d1:#f7dcb8;--d2:#f4b896;--d3:#e8995f;--d4:#c4743a;--d5:#f2c75c;--d6:#fff1e3;--d7:#b9824f;--ds:#b98a5c;--dbr:#a9794c}
+html[data-palette="senja"][data-theme="dark"] .dc{--d1:#573f2c;--d2:#7a553a;--d3:#a46a3f;--d4:#e8a06a;--d5:#c9a24a;--d6:#fbefdf;--d7:#8a6a4a;--ds:#8a6a4a;--dbr:#8a6a4a}
+
+/* Pratinjau di tab Tema & Dekorasi */
+.td-preview{position:relative;overflow:hidden;height:150px;border-radius:26px;background:var(--surface-soft);margin-bottom:6px}
+.td-preview .vn{position:absolute;left:0;top:0;width:100%;aspect-ratio:auto;height:100%;max-height:none}
+.td-preview-label{position:absolute;right:14px;bottom:10px;font-size:11px;font-weight:800;color:var(--muted)}
+@media print{.dc{display:none}}

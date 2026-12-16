@@ -1,0 +1,55 @@
+/* Palet warna pilihan (Profil > Appearance). Default "Kardus Lembut" (krem/sage) = tanpa atribut data-palette,
+   jadi tampilannya tetap persis seperti sebelumnya. Palet lain hanya menimpa variabel warna. */
+
+/* ---------- Samudra (biru) ---------- */
+html[data-palette="samudra"]{--bg:#f1f6fb;--surface:#fbfdff;--surface-soft:#e8f0f8;--hover:#dde9f4;--field:#fbfdff;--table-head:#e8f0f8;--ink:#243240;--muted:#6b8095;--line:#d5e3f0;--blue:#3f6fa0;--blue-soft:#dcebf7;--green:#3a8a86;--mint:#cfe3f2;--peach:#f6d8aa;--powder:#d6e6f5;--shadow:0 14px 34px rgba(40,70,110,.09);--p-dot:#b9cfe455;--p-sel:#cfe3f2;--p-warm:#fdf2e0;--p-warm-line:#f0d9b0;--p-hero-mid:#e4eef8}
+html[data-palette="samudra"][data-theme="dark"]{--bg:#1c2631;--surface:#253241;--surface-soft:#2c3b4d;--hover:#344659;--field:#202c3a;--table-head:#2c3b4d;--ink:#e9f1fb;--muted:#a5b6c9;--line:#3a4b5f;--blue:#7fb0e0;--blue-soft:#2f4660;--shadow:0 14px 34px rgba(0,0,0,.28)}
+
+/* ---------- Lavender (ungu) ---------- */
+html[data-palette="lavender"]{--bg:#f8f4fc;--surface:#fffdff;--surface-soft:#f0e9f8;--hover:#e8def4;--field:#fffdff;--table-head:#f0e9f8;--ink:#352f40;--muted:#857a96;--line:#e5dbf0;--blue:#7a62a8;--blue-soft:#e6dcf4;--green:#5f8f78;--mint:#e3d9f3;--peach:#f6cadb;--powder:#d9e2f6;--shadow:0 14px 34px rgba(80,55,120,.09);--p-dot:#cdbfe455;--p-sel:#e3d9f3;--p-warm:#fff1f6;--p-warm-line:#f2cfdd;--p-hero-mid:#f3e4f2}
+html[data-palette="lavender"][data-theme="dark"]{--bg:#25202d;--surface:#2f2939;--surface-soft:#382f44;--hover:#43384f;--field:#2a2433;--table-head:#382f44;--ink:#f3ecfb;--muted:#b9aecb;--line:#4a3f58;--blue:#b39ddf;--blue-soft:#443a5c;--shadow:0 14px 34px rgba(0,0,0,.28)}
+
+/* ---------- Sakura (pink) ---------- */
+html[data-palette="sakura"]{--bg:#fdf4f5;--surface:#fffdfd;--surface-soft:#f9e9ec;--hover:#f4dde2;--field:#fffdfd;--table-head:#f9e9ec;--ink:#3d3234;--muted:#8f7b80;--line:#f0dade;--blue:#c0587a;--blue-soft:#fbdce5;--green:#5f9a7c;--mint:#f9d6df;--peach:#fbd9c4;--powder:#efdcea;--shadow:0 14px 34px rgba(130,60,80,.09);--p-dot:#e8c6cf55;--p-sel:#f9d6df;--p-warm:#fff3ea;--p-warm-line:#f6d3bb;--p-hero-mid:#fbe6e8}
+html[data-palette="sakura"][data-theme="dark"]{--bg:#2b2224;--surface:#362b2e;--surface-soft:#40333a;--hover:#4c3c44;--field:#30262a;--table-head:#40333a;--ink:#fbeef1;--muted:#c4aab1;--line:#524047;--blue:#e393ad;--blue-soft:#573844;--shadow:0 14px 34px rgba(0,0,0,.28)}
+
+/* ---------- Senja (oranye hangat) ---------- */
+html[data-palette="senja"]{--bg:#fcf3e6;--surface:#fffcf7;--surface-soft:#f7e9d3;--hover:#f1dfc3;--field:#fffcf7;--table-head:#f7e9d3;--ink:#3a3029;--muted:#8d7c6b;--line:#ecd9bd;--blue:#c4743a;--blue-soft:#fbe3c9;--green:#6d9460;--mint:#f7dcb8;--peach:#f4b896;--powder:#f2e2c0;--shadow:0 14px 34px rgba(130,80,30,.1);--p-dot:#e2c79a55;--p-sel:#f7dcb8;--p-warm:#fff1e3;--p-warm-line:#f2c9a4;--p-hero-mid:#fbe9d0}
+html[data-palette="senja"][data-theme="dark"]{--bg:#2b2420;--surface:#372e28;--surface-soft:#41362e;--hover:#4d4036;--field:#30281f;--table-head:#41362e;--ink:#fbefdf;--muted:#c4b19d;--line:#53443a;--blue:#e8a06a;--blue-soft:#573f2c;--shadow:0 14px 34px rgba(0,0,0,.28)}
+
+/* ---------- Elemen yang di tema aslinya berwarna tetap -> ikut palet ---------- */
+html[data-palette]:not([data-theme="dark"]) body{background-image:radial-gradient(var(--p-dot) 1px,transparent 1.5px),radial-gradient(900px 520px at 92% -8%,color-mix(in srgb,var(--powder) 45%,transparent),transparent 60%),radial-gradient(760px 520px at -8% 108%,color-mix(in srgb,var(--mint) 50%,transparent),transparent 60%)}
+html[data-palette] body:before{background:var(--peach)}
+html[data-palette] body:after{background:var(--mint)}
+html[data-palette] ::selection{background:var(--p-sel,var(--mint))}
+html[data-palette] input:focus,html[data-palette] select:focus{outline-color:var(--mint)}
+html[data-palette] .primary-btn{box-shadow:0 4px 0 color-mix(in srgb,var(--blue) 70%,#000)}
+html[data-palette] .primary-btn:hover{background:color-mix(in srgb,var(--blue) 85%,#fff);box-shadow:0 5px 0 color-mix(in srgb,var(--blue) 70%,#000)}
+html[data-palette] .primary-btn:active{box-shadow:0 1px 0 color-mix(in srgb,var(--blue) 70%,#000)}
+html[data-palette] .connection-dot{box-shadow:0 0 0 5px color-mix(in srgb,var(--green) 18%,transparent)}
+html[data-palette] .sidebar-bottom{border-color:var(--line)}
+html[data-palette]:not([data-theme="dark"]) .stats-grid .stat-card:nth-child(4n+2){background:var(--p-warm)}
+html[data-palette]:not([data-theme="dark"]) .stats-grid .stat-card:nth-child(4n){background:var(--surface-soft)}
+html[data-palette]:not([data-theme="dark"]) .notice{background:var(--p-warm);border-color:var(--p-warm-line)}
+html[data-palette]:not([data-theme="dark"]) .low-card{background:var(--p-warm);border-color:var(--p-warm-line)}
+html[data-palette]:not([data-theme="dark"]) .stock-warning,html[data-palette]:not([data-theme="dark"]) .low-card .count-badge{background:var(--p-warm);border:1px solid var(--p-warm-line)}
+html[data-palette]:not([data-theme="dark"]) .page-heading.hero{background:linear-gradient(120deg,var(--mint) 0%,var(--p-hero-mid) 68%,var(--peach) 130%)}
+html[data-palette]:not([data-theme="dark"]) .profile-preview{background:linear-gradient(120deg,var(--mint),var(--p-hero-mid))}
+html[data-palette][data-theme="dark"] .page-heading.hero{background:linear-gradient(120deg,var(--blue-soft),var(--surface-soft))}
+html[data-palette][data-theme="dark"] .low-card{border-color:var(--line)}
+html[data-palette][data-theme="dark"] .fin-opening,html[data-palette][data-theme="dark"] .fin-welcome,html[data-palette][data-theme="dark"] .fin-hero.in{background:linear-gradient(120deg,var(--blue-soft),var(--surface-soft))}
+
+/* ---------- Pemilih palet di Appearance ---------- */
+.palette-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-bottom:14px}
+.palette-opt{display:grid;gap:8px;justify-items:start;padding:10px;border:2px solid transparent;border-radius:22px;background:var(--surface-soft);color:var(--ink);text-align:left;cursor:pointer;transition:transform .18s,border-color .18s}
+.palette-opt:hover{transform:translateY(-3px)}
+.palette-opt.on{border-color:var(--blue);background:var(--blue-soft)}
+.palette-opt strong{font-size:13px}
+.palette-opt small{font-size:10.5px;color:var(--muted);font-weight:700}
+.palette-chips{display:flex;gap:0}
+.palette-chips i{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);margin-left:-6px;box-shadow:0 0 0 1px var(--line)}
+.palette-chips i:first-child{margin-left:0}
+
+/* ---------- Tab "Tema & Dekorasi" ---------- */
+.td-section{margin-bottom:22px;padding-bottom:6px}
+.td-section+.td-section{padding-top:18px;border-top:2px dotted var(--line)}

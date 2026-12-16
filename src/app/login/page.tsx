@@ -2,6 +2,7 @@
 
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
+import { BaseDecor } from "../../components/ThemeDecor";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
 import Mascot from "../../components/Mascot";
@@ -78,6 +79,7 @@ export default function LoginPage() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [palette, setPalette] = useState("kardus");
   const [shake, setShake] = useState(0);
   const [nextPath, setNextPath] = useState("");
 
@@ -100,6 +102,9 @@ export default function LoginPage() {
     if (n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) setNextPath(n);
   }, []);
   const goNext = useCallback(() => { window.setTimeout(() => { window.location.href = nextPath || "/"; }, 650); }, [nextPath]);
+  useEffect(() => {
+    try { const pal = localStorage.getItem("gudangsync-palette-v1"); if (pal && pal !== "kardus") { document.documentElement.dataset.palette = pal; setPalette(pal); } else delete document.documentElement.dataset.palette; } catch {}
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("gudangsync-theme-v1", theme); } catch {}
@@ -180,7 +185,7 @@ export default function LoginPage() {
   return (
     <main className="lg-page">
       <VineHang className="lg-vines" />
-      <LeafBorder className="lg-leaves" />
+      {palette === "kardus" ? <LeafBorder className="lg-leaves" /> : <BaseDecor palette={palette} className="lg-leaves" />}
       <button type="button" className="lg-theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Ganti tema">
         {theme === "light" ? Icon.moon : Icon.sun}
       </button>
