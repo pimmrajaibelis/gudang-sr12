@@ -225,3 +225,13 @@ Keamanan: QR hanya berisi `token` publik, sedangkan `secret` penukar sesi hanya 
 - Mode `npm run dev` dari IP jaringan mungkin menampilkan peringatan cross-origin Next.js. Itu hanya peringatan dev. Di produksi (`npm run build && npm start`) tidak ada.
 - Berkas: `src/lib/qr-login.ts`, `src/app/api/auth/qr/*`, `src/components/QrLoginPanel.tsx`, `src/app/qr/page.tsx`.
 
+
+## Kotak pesan notifikasi (lonceng di header)
+
+- **Login**: saat **Admin** atau **Staf** masuk (email/password maupun QR), **Owner** dan **Admin** lain menerima notifikasi. Login Owner tidak dinotifikasikan. Aturannya ada di `LOGIN_WATCHERS` / `LOGIN_WATCHED` pada `src/lib/inbox.ts`.
+- **Perubahan stok**: barang keluar, edit/koreksi produk, produk baru/dihapus, impor Excel/CSV, dan sinkron Google Sheet. Semua pengguna aktif menerimanya **kecuali pelakunya sendiri**. Impor dan sinkron Sheet digabung menjadi satu notifikasi ringkasan.
+- Tiap pengguna bisa mematikan jenis notifikasi lewat ikon ⚙ di dalam panel lonceng (`NotificationSettings.loginAlert` / `stockChange`).
+- Panel memuat ulang otomatis tiap 15 detik saat tab terlihat; notifikasi baru memunculkan toast dan lonceng bergoyang.
+- Notifikasi ini hanya tampil di aplikasi (tidak dikirim lewat Web Push).
+
+Setelah mengambil kode ini, jalankan migrasi: `npx prisma migrate deploy` (di Railway otomatis bila migrasi sudah ada di start command), lalu `npx prisma generate`.

@@ -8,6 +8,7 @@ import { apiError, fail, firstIssue, HttpError } from "@/lib/api-helpers";
 import { toInvoiceDTO, toProductDTO } from "@/lib/products";
 import { notifyLowStock } from "@/lib/notifications";
 import { movementData } from "@/lib/stock-movements";
+import { actorOf, notifyStockChanges, safely } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
     if (!result) return fail("Gagal membuat invoice. Coba lagi.", 500);
 
     // Peringatan stok hampir habis lewat push notification (tidak boleh menggagalkan transaksi).
+    await notifyStockChanges([{ sku: result.product.sku, name: result.product.name, before: result.product.stock + quantity, after: result.product.stock, reason: `Keluar ke ${receiver}` }], actorOf(user)).catch(safely("stok:keluar"));
     void notifyLowStock(result.product.sku).catch((e) => console.error("notifyLowStock gagal:", e));
 
     return NextResponse.json({ ok: true, invoice: toInvoiceDTO(result.invoice), product: toProductDTO(result.product) }, { status: 201 });

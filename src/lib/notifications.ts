@@ -21,7 +21,9 @@ export async function enqueueNotification(input: CreateNotificationInput) {
     NEW_ORDER: settings.newOrder,
     ORDER_CANCELLED_STOCK_RESTORED: settings.orderCancelled,
     LOW_STOCK: settings.lowStock,
-    SYNC_FAILED: settings.syncFailed
+    SYNC_FAILED: settings.syncFailed,
+    LOGIN: settings.loginAlert,
+    STOCK_CHANGE: settings.stockChange
   }[input.type];
 
   if (!enabled) return { skipped: true };

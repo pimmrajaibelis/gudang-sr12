@@ -8,7 +8,9 @@ const settingsSchema = z.object({
   orderCancelled: z.boolean(),
   lowStock: z.boolean(),
   lowStockThreshold: z.number().int().min(1).max(100000),
-  syncFailed: z.boolean()
+  syncFailed: z.boolean(),
+  loginAlert: z.boolean().optional(),
+  stockChange: z.boolean().optional()
 });
 
 export async function GET() {

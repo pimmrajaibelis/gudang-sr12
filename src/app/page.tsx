@@ -11,6 +11,7 @@ import BrandLogo from "../components/BrandLogo";
 import { HalloweenBackdrop, HangDecor, hasOwnDecor } from "../components/ThemeDecor";
 import FinancePanel from "../components/FinancePanel";
 import StockHistoryPanel from "../components/StockHistoryPanel";
+import NotificationBell from "../components/NotificationBell";
 import { can, canView, ROLE_META, type Permission, type Role, type View } from "../lib/permissions";
 
 type Product = { id: string; sku: string; name: string; category: string; stock: number; reserved: number; price: number; location: string; updatedAt: string };
@@ -578,7 +579,7 @@ export default function Home() {
       <div className="sidebar-foot">GudangSync <span>v1.0</span></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div>{desktopSearch}<div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || accountName(me)} · ${me.email} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div>{desktopSearch}<div className="topbar-right"><span className={`role-pill role-${role.toLowerCase()}`} title={ROLE_META[role].desc}>{ROLE_META[role].short}</span><span className="demo-pill"><i/> DATA DEMO</span><NotificationBell role={role} onOpenView={setView} onNew={(n) => setToast(n.count > 1 ? `${n.count} notifikasi baru` : n.title)} /><button className="avatar" style={{ background: "transparent", padding: 0 }} onClick={openProfile} aria-label="Profil & pengaturan" title={`${profile.name || accountName(me)} · ${me.email} · ${roleLabel}`}><ProfileAvatar profile={profile} size={38} /></button></div></header>
       {palette === "halloween" ? <><div className="vn-hang hb"><HangDecor palette={palette} view={view} layer="back" /></div><div className="vn-hang"><HangDecor palette={palette} view={view} layer="front" /></div></> : view === "dashboard" && <div className="vn-hang">{hasOwnDecor(palette) ? <HangDecor palette={palette} /> : <VineHang />}</div>}
       <div className="content" key={view} data-view={view}>
         {view === "dashboard" && <>

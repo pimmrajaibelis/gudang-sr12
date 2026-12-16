@@ -13,6 +13,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { fetchSheetProducts, pushToSheet, type PushUpdate, type SheetData } from "./sheet-source";
 import { movementData } from "./stock-movements";
+import { notifyStockChanges, safely } from "./inbox";
 
 export type SyncMode = "full" | "push";
 export type SyncSummary = {
@@ -136,6 +137,10 @@ async function doSync({ mode = "full", force = false }: { mode?: SyncMode; force
     const idBySku = new Map(made.map((m) => [m.sku, m.id]));
     await prisma.stockMovement.createMany({ data: createdKeys.map((c) => movementData({ ...SHEET, type: "INITIAL", productId: idBySku.get(c.sku) ?? null, sku: c.sku, name: c.name, before: 0, after: c.stock ?? 0, reason: "Produk baru dari Google Sheet" })) });
   }
+  // Kabari pengguna bila stok berubah gara-gara sheet (satu ringkasan, bukan satu per produk).
+  const sheetChanges = moves.filter((m) => m.after !== m.before).map((m) => ({ sku: m.sku, name: m.name, before: m.before, after: m.after, reason: "Google Sheet" }));
+  if (createdKeys.length) sheetChanges.push(...createdKeys.filter((c) => (c.stock ?? 0) > 0).map((c) => ({ sku: c.sku, name: c.name, before: 0, after: c.stock ?? 0, reason: "Google Sheet" })));
+  await notifyStockChanges(sheetChanges, { id: null, name: "Google Sheet" }).catch(safely("stok:sheet"));
   cache = { at: Date.now(), data: src };
   return { ...base, added, changed, removed, skippedRemovals };
 }
