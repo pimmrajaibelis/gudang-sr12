@@ -2,7 +2,8 @@
 
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
-import { BaseDecor } from "../../components/ThemeDecor";
+import BrandLogo from "../../components/BrandLogo";
+import { BaseDecor, HangDecor, hasOwnDecor } from "../../components/ThemeDecor";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
 import Mascot from "../../components/Mascot";
@@ -184,8 +185,8 @@ export default function LoginPage() {
 
   return (
     <main className="lg-page">
-      <VineHang className="lg-vines" />
-      {palette === "kardus" ? <LeafBorder className="lg-leaves" /> : <BaseDecor palette={palette} className="lg-leaves" />}
+      {hasOwnDecor(palette) ? <HangDecor palette={palette} className="lg-vines" /> : <VineHang className="lg-vines" />}
+      {hasOwnDecor(palette) ? <BaseDecor palette={palette} className="lg-leaves" /> : <LeafBorder className="lg-leaves" />}
       <button type="button" className="lg-theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Ganti tema">
         {theme === "light" ? Icon.moon : Icon.sun}
       </button>
@@ -194,7 +195,7 @@ export default function LoginPage() {
         {/* Form (tersembunyi sampai panel dibuka) */}
         <section className="lg-formside" aria-hidden={!open}>
           <div className="lg-formtop">
-            <div className="lg-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
+            <div className="lg-brand"><BrandLogo className="lg-logo-img" /></div>
             <button type="button" className="lg-back" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
           </div>
 

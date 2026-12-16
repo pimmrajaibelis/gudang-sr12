@@ -13,6 +13,9 @@ import { f, Leaf, rng, useClientOnly } from "./leafkit";
  */
 type Pt = [number, number];
 export type DecorPalette = string;
+/** Tema yang sudah punya hiasan sendiri; tema lain memakai sulur daun (yang warnanya mengikuti tema). */
+export const OWN_DECOR = ["samudra", "lavender", "sakura", "senja"];
+export const hasOwnDecor = (palette: string) => OWN_DECOR.includes(palette);
 
 function smooth(p: Pt[]): string {
   let d = `M${f(p[0][0])} ${f(p[0][1])}`;
