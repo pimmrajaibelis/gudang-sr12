@@ -7,8 +7,8 @@ import { hashPassword, passwordIssue } from "@/lib/password";
 const createSchema = z.object({
   name: z.string().trim().min(1).max(60),
   email: z.string().trim().toLowerCase().email().max(190),
-  // Owner tidak bisa dibuat lewat UI — hanya lewat seed. Hanya 2 role lain yang bisa ditambahkan.
-  role: z.enum(["ADMIN", "STAFF"]),
+  // Owner tidak bisa dibuat lewat UI — hanya lewat seed. Hanya 3 role lain yang bisa ditambahkan.
+  role: z.enum(["ADMIN", "STAFF", "CASHIER"]),
   password: z.string().max(200),
 });
 

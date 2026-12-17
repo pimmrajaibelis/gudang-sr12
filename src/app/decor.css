@@ -72,6 +72,7 @@ html[data-palette="halloween"] .nav-item[data-view="products"] .nav-icon{backgro
 html[data-palette="halloween"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/halloween/hook.webp)}
 html[data-palette="halloween"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/halloween/eye.webp)}
 html[data-palette="halloween"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/halloween/teddy-b.webp)}
+html[data-palette="halloween"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/halloween/skull.webp)}
 html[data-palette="halloween"] .nav-item[data-view="sync"] .nav-icon{background-image:url(/decor/halloween/chain-b.webp)}
 html[data-palette="halloween"] .nav-item[data-view="users"] .nav-icon{background-image:url(/decor/halloween/head-ghost.webp)}
 html[data-palette="halloween"] .nav-item:hover .nav-icon{animation:hnav 1.1s ease-in-out infinite;transform-origin:50% 0}
@@ -87,6 +88,7 @@ html[data-palette="halloween"] .content[data-view="products"] .page-heading h1:a
 html[data-palette="halloween"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/halloween/hook.webp)}
 html[data-palette="halloween"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/halloween/eye.webp)}
 html[data-palette="halloween"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/halloween/teddy-b.webp)}
+html[data-palette="halloween"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/halloween/skull.webp)}
 html[data-palette="halloween"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/halloween/chain-b.webp)}
 html[data-palette="halloween"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/halloween/head-ghost.webp)}
 @media(prefers-reduced-motion:reduce){html[data-palette="halloween"] .nav-item:hover .nav-icon,html[data-palette="halloween"] .nav-item.active:after,html[data-palette="halloween"] .page-heading h1:after{animation:none}}

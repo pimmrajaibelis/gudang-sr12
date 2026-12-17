@@ -20,6 +20,7 @@ enum Role {
   OWNER
   ADMIN
   STAFF
+  CASHIER
 }
 
 enum NotificationStatus {
@@ -156,12 +157,13 @@ model Product {
   updatedAt  DateTime          @default(now())
   invoices   OutgoingInvoice[]
   movements  StockMovement[]
+  saleItems  SaleItem[]
 
   @@index([position])
 }
 
 /// Riwayat setiap perubahan stok fisik (hanya ditambah, tidak pernah diubah). sku & name disalin agar riwayat tetap utuh walau produknya dihapus.
-/// type: INITIAL (stok awal) | OUT (barang keluar/invoice) | ADJUST (koreksi lewat edit produk) | IMPORT (impor Excel/CSV) | SHEET (sinkron Google Sheet) | DELETE (produk dihapus).
+/// type: INITIAL (stok awal) | OUT (barang keluar/invoice) | ADJUST (koreksi lewat edit produk) | IMPORT (impor Excel/CSV) | SHEET (sinkron Google Sheet) | DELETE (produk dihapus) | SALE (penjualan kasir) | VOID (pembatalan transaksi kasir).
 model StockMovement {
   id        String   @id @default(cuid())
   productId String?
@@ -224,4 +226,44 @@ model QrLogin {
   createdAt  DateTime  @default(now())
 
   @@index([expiresAt])
+}
+
+/// Transaksi Kasir (POS). Transaksi yang dibatalkan tidak dihapus: voidedAt/voidReason terisi dan stok dikembalikan.
+/// clientRef unik = pengaman klik ganda / koneksi putus-sambung (transaksi yang sama tidak tercatat dua kali).
+model Sale {
+  id          String     @id @default(cuid())
+  receiptNo   String     @unique @db.VarChar(40)
+  clientRef   String     @unique @db.VarChar(64)
+  /// Tunai | Transfer | QRIS
+  method      String     @db.VarChar(16)
+  subtotal    Float
+  discount    Float      @default(0)
+  total       Float
+  paid        Float
+  cashierId   String     @db.VarChar(191)
+  cashierName String     @db.VarChar(120)
+  createdAt   DateTime   @default(now())
+  voidedAt    DateTime?
+  voidedBy    String?    @db.VarChar(120)
+  voidReason  String?    @db.VarChar(255)
+  items       SaleItem[]
+
+  @@index([createdAt])
+  @@index([cashierId, createdAt])
+}
+
+/// sku & name disalin agar struk tetap utuh walau produknya dihapus.
+model SaleItem {
+  id        String   @id @default(cuid())
+  saleId    String
+  productId String?
+  sku       String   @db.VarChar(100)
+  name      String   @db.VarChar(300)
+  quantity  Int
+  price     Float
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+  @@index([productId])
 }

@@ -4,7 +4,7 @@ import type { Prisma, StockMovement } from "@prisma/client";
  * Riwayat mutasi stok fisik. Setiap jalur yang mengubah Product.stock mencatat satu baris di sini
  * (di transaksi yang sama dengan perubahan stoknya, jadi angka dan riwayatnya tidak bisa berselisih).
  */
-export const MOVEMENT_TYPES = ["INITIAL", "OUT", "ADJUST", "IMPORT", "SHEET", "DELETE"] as const;
+export const MOVEMENT_TYPES = ["INITIAL", "OUT", "ADJUST", "IMPORT", "SHEET", "DELETE", "SALE", "VOID"] as const;
 export type MovementType = (typeof MOVEMENT_TYPES)[number];
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {
@@ -14,6 +14,8 @@ export const MOVEMENT_LABEL: Record<MovementType, string> = {
   IMPORT: "Impor data",
   SHEET: "Google Sheet",
   DELETE: "Produk dihapus",
+  SALE: "Penjualan kasir",
+  VOID: "Batal transaksi kasir",
 };
 
 export const isMovementType = (v: unknown): v is MovementType => typeof v === "string" && (MOVEMENT_TYPES as readonly string[]).includes(v);

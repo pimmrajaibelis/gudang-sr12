@@ -16,7 +16,7 @@ import { ROLE_META, type Role } from "./permissions";
 /** Siapa yang diberi tahu saat seseorang login. Ubah di sini bila aturannya berubah. */
 const LOGIN_WATCHERS: Role[] = ["OWNER", "ADMIN"];
 /** Role yang loginnya memicu notifikasi. Login Owner tidak dinotifikasikan. */
-const LOGIN_WATCHED: Role[] = ["ADMIN", "STAFF"];
+const LOGIN_WATCHED: Role[] = ["ADMIN", "STAFF", "CASHIER"];
 
 const nf = new Intl.NumberFormat("id-ID");
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);

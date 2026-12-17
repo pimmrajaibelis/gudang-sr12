@@ -60,6 +60,7 @@ html[data-palette="christmas"] .nav-item[data-view="products"] .nav-icon{backgro
 html[data-palette="christmas"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/christmas/reindeer-b.webp)}
 html[data-palette="christmas"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/christmas/lantern-a.webp)}
 html[data-palette="christmas"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/christmas/orn-b3.webp)}
+html[data-palette="christmas"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/christmas/gifts-b.webp)}
 html[data-palette="christmas"] .nav-item[data-view="sync"] .nav-icon{background-image:url(/decor/christmas/cane-b2.webp)}
 html[data-palette="christmas"] .nav-item[data-view="users"] .nav-icon{background-image:url(/decor/christmas/ginger-b.webp)}
 html[data-palette="christmas"] .nav-item:hover .nav-icon{animation:xmnav 1s ease-in-out infinite;transform-origin:50% 0}
@@ -77,6 +78,7 @@ html[data-palette="christmas"] .content[data-view="products"] .page-heading h1:a
 html[data-palette="christmas"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/christmas/reindeer-b.webp)}
 html[data-palette="christmas"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/christmas/lantern-a.webp)}
 html[data-palette="christmas"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/christmas/orn-b3.webp)}
+html[data-palette="christmas"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/christmas/gifts-b.webp)}
 html[data-palette="christmas"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/christmas/cane-b2.webp)}
 html[data-palette="christmas"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/christmas/ginger-b.webp)}
 @media(prefers-reduced-motion:reduce){html[data-palette="christmas"] .nav-item:hover .nav-icon,html[data-palette="christmas"] .nav-item.active:after,html[data-palette="christmas"] .page-heading h1:after{animation:none}}
