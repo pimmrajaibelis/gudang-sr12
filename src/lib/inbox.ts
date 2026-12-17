@@ -54,11 +54,18 @@ export async function notifyLogin(user: { id: string; name: string | null; email
   if (!LOGIN_WATCHED.includes(user.role)) return 0;
   const who = (user.name && user.name.trim()) || user.email?.split("@")[0] || "Seorang pengguna";
   const list = await recipients({ exceptId: user.id, roles: LOGIN_WATCHERS, flag: "loginAlert" });
-  return deliver(list, "LOGIN", `${ROLE_META[user.role].short} ${who} masuk`, `${who} (${ROLE_META[user.role].label}) login pada ${when(new Date())}.`);
+  const at = when(new Date());
+  const rows: [string, string][] = [["Nama", who], ["Role", ROLE_META[user.role].label]];
+  if (user.email) rows.push(["Email", user.email]);
+  rows.push(["Waktu login", at]);
+  return deliver(list, "LOGIN", `${ROLE_META[user.role].short} ${who} masuk`, compose(`${who} (${ROLE_META[user.role].label}) login pada ${at}.`, rows));
 }
 
 export type StockChange = { sku: string; name: string; before: number; after: number; reason?: string | null };
 export type StockActor = { id?: string | null; name: string };
+
+/** Isi pesan: ringkasan (jadi pratinjau di daftar) + baris "Label | nilai" (jadi keterangan saat pesan dibuka). */
+const compose = (summary: string, rows: [string, string][]) => `${summary}\n\n${rows.map(([k, v]) => `${k} | ${v}`).join("\n")}`;
 
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${nf.format(Math.abs(n))}`;
 
@@ -74,16 +81,21 @@ export async function notifyStockChanges(changes: StockChange[], actor: StockAct
     return deliver(
       list, "STOCK_CHANGE",
       `Stok ${clip(c.name, 60)} ${verb}`,
-      `${c.name} (${c.sku}): ${nf.format(c.before)} → ${nf.format(c.after)} (${signed(c.after - c.before)}) oleh ${actor.name}${c.reason ? ` · ${c.reason}` : ""}.`,
+      compose(`${clip(c.name, 80)} (${c.sku}): ${nf.format(c.before)} → ${nf.format(c.after)} (${signed(c.after - c.before)}) oleh ${actor.name}.`, [
+        ["Produk", clip(c.name, 80)], ["SKU", c.sku], ["Stok sebelum", nf.format(c.before)], ["Stok sekarang", nf.format(c.after)],
+        ["Perubahan", signed(c.after - c.before)], ["Dilakukan oleh", actor.name], ...(c.reason ? [["Keterangan", clip(c.reason, 80)] as [string, string]] : []),
+      ]),
     );
   }
   const up = real.filter((c) => c.after > c.before).length;
   const down = real.length - up;
-  const sample = real.slice(0, 3).map((c) => `${c.name} (${signed(c.after - c.before)})`).join(", ");
+  const rows: [string, string][] = [["Dilakukan oleh", actor.name], ["Produk berubah", nf.format(real.length)]];
+  for (const c of real.slice(0, 5)) rows.push([clip(c.sku, 30), `${clip(c.name, 36)} · ${nf.format(c.before)} → ${nf.format(c.after)} (${signed(c.after - c.before)})`]);
+  if (real.length > 5) rows.push(["Lainnya", `${nf.format(real.length - 5)} produk lagi — lihat di Riwayat`]);
   return deliver(
     list, "STOCK_CHANGE",
     `${nf.format(real.length)} produk berubah stoknya`,
-    `${actor.name}: ${up ? `${nf.format(up)} bertambah` : ""}${up && down ? ", " : ""}${down ? `${nf.format(down)} berkurang` : ""}. ${sample}${real.length > 3 ? `, dan ${nf.format(real.length - 3)} lainnya` : ""}.`,
+    compose(`${actor.name}: ${up ? `${nf.format(up)} bertambah` : ""}${up && down ? ", " : ""}${down ? `${nf.format(down)} berkurang` : ""}.`, rows),
   );
 }
 

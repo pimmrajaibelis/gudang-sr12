@@ -29,9 +29,21 @@ function ago(iso: string, now: number) {
   return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" }).format(new Date(iso));
 }
 
+const backIcon = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>;
+
+const KIND_LABEL: Record<string, string> = { STOCK_CHANGE: "Perubahan stok", LOGIN: "Login pengguna", LOW_STOCK: "Stok menipis", SYNC_FAILED: "Sinkron gagal" };
+const fullDate = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long", timeStyle: "short" }).format(new Date(iso)).replace(/\./g, ":") + " WIB";
+
+/** Pesan = ringkasan, lalu (setelah baris kosong) baris "Label | nilai". Pesan lama tanpa format ini tampil apa adanya. */
+function parseBody(body: string) {
+  const [summary, ...rest] = body.split("\n\n");
+  const rows = rest.join("\n\n").split("\n").map((l) => l.split(" | ")).filter((p) => p.length >= 2).map((p) => [p[0], p.slice(1).join(" | ")] as [string, string]);
+  return { summary, rows };
+}
+
 const kindOf = (type: string) => (type === "STOCK_CHANGE" || type === "LOW_STOCK" ? "stock" : type === "LOGIN" ? "login" : "other");
 
-export default function NotificationBell({ role, onOpenView, onNew }: { role: Role; onOpenView: (v: View) => void; onNew?: (n: { title: string; body: string; count: number }) => void }) {
+export default function NotificationBell({ role, onOpenView, onNew }: { role: Role; onOpenView: (v: View, sku?: string) => void; onNew?: (n: { title: string; body: string; count: number }) => void }) {
   const [items, setItems] = useState<Item[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -40,6 +52,9 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
   const [ring, setRing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null); // pesan yang sedang dibuka (tampilan detail)
+  const openIdRef = useRef<string | null>(null);
+  openIdRef.current = openId;
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -90,7 +105,7 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
     if (!open) return;
     place();
     void load();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btnRef.current?.focus(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (openIdRef.current) { setOpenId(null); return; } setOpen(false); btnRef.current?.focus(); };
     const onDown = (e: MouseEvent | TouchEvent) => {
       const t = e.target as Node;
       if (panelRef.current?.contains(t) || btnRef.current?.contains(t)) return;
@@ -114,10 +129,21 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
     try { await fetch("/api/notifications", { method: "DELETE" }); } catch { void load(); }
   }
 
-  function openItem(i: Item) {
+  // Klik pesan = buka isinya (seperti inbox email); pindah halaman lewat tombol di bawah pesan.
+  function readItem(i: Item) {
     if (!i.read) void markRead([i.id]);
-    const target: View | null = i.type === "STOCK_CHANGE" ? "history" : i.type === "LOW_STOCK" ? "products" : i.type === "LOGIN" ? "users" : null;
-    if (target && canView(role, target)) { onOpenView(target); setOpen(false); }
+    setOpenId(i.id);
+  }
+
+  useEffect(() => { if (!open) setOpenId(null); }, [open]);
+
+  function actionFor(i: Item, rows: [string, string][]): { label: string; view: View; sku?: string } | null {
+    const sku = rows.find(([k]) => k === "SKU")?.[1];
+    const a = i.type === "STOCK_CHANGE" ? { label: "Cek riwayat", view: "history" as View, sku }
+      : i.type === "LOW_STOCK" ? { label: "Lihat produk", view: "products" as View }
+      : i.type === "LOGIN" ? { label: "Lihat pengguna", view: "users" as View }
+      : i.type === "SYNC_FAILED" ? { label: "Buka sinkronisasi", view: "sync" as View } : null;
+    return a && canView(role, a.view) ? a : null;
   }
 
   async function toggleSettings() {
@@ -139,6 +165,7 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
     } catch { setSettings(prev); }
   }
 
+  const sel = openId ? items.find((i) => i.id === openId) ?? null : null;
   const shown = items.filter((i) => filter === "all" || kindOf(i.type) === filter);
   const iconOf = (t: string) => (t === "LOGIN" ? userIcon : t === "STOCK_CHANGE" ? boxIcon : t === "LOW_STOCK" || t === "SYNC_FAILED" ? warnIcon : bellIcon);
   const badge = unread > 99 ? "99+" : String(unread);
@@ -155,8 +182,25 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
         <>
           <div className="nb-backdrop" onClick={() => setOpen(false)} />
           <div ref={panelRef} className="nb-panel" role="dialog" aria-label="Kotak pesan notifikasi" style={pos ? { top: pos.top, right: pos.right } : undefined}>
+            {sel ? (() => {
+              const { summary, rows } = parseBody(sel.body);
+              const action = actionFor(sel, rows);
+              return (
+                <div className="nb-detail">
+                  <div className="nb-dbar"><button type="button" className="nb-back" onClick={() => setOpenId(null)}>{backIcon}<span>Kotak masuk</span></button></div>
+                  <div className="nb-dbody">
+                    <span className={`nb-chip k-${kindOf(sel.type)}`}>{KIND_LABEL[sel.type] ?? "Notifikasi"}</span>
+                    <h3>{sel.title}</h3>
+                    <div className="nb-meta"><span className={`nb-ico k-${kindOf(sel.type)}`}>{iconOf(sel.type)}</span><div><strong>Sistem Gudang SR12</strong><span>{fullDate(sel.createdAt)}</span></div></div>
+                    <p className="nb-summary">{summary}</p>
+                    {rows.length > 0 && <dl className="nb-rows">{rows.map(([k, v], n) => <div key={`${n}-${k}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+                  </div>
+                  {action && <div className="nb-dfoot"><button type="button" className="nb-cta" onClick={() => { onOpenView(action.view, action.sku); setOpen(false); }}>{action.label} <span aria-hidden="true">→</span></button></div>}
+                </div>
+              );
+            })() : <>
             <div className="nb-head">
-              <div><strong>Notifikasi</strong><span>{unread ? `${unread} belum dibaca` : "Semua sudah dibaca"}</span></div>
+              <div><strong>Kotak masuk</strong><span>{unread ? `${unread} belum dibaca` : "Semua sudah dibaca"}</span></div>
               <button type="button" className={`nb-icon-btn ${showSettings ? "on" : ""}`} onClick={toggleSettings} aria-label="Pengaturan notifikasi" aria-pressed={showSettings} title="Pengaturan notifikasi">{gearIcon}</button>
             </div>
 
@@ -177,12 +221,16 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
 
             <ul className="nb-list">
               {!loaded && <li className="nb-empty">Memuat…</li>}
-              {loaded && !shown.length && <li className="nb-empty"><span>{bellIcon}</span><strong>Belum ada notifikasi</strong><p>Perubahan stok{canSeeLogin ? " dan login staf" : ""} akan muncul di sini.</p></li>}
+              {loaded && !shown.length && <li className="nb-empty"><span>{bellIcon}</span><strong>Kotak masuk kosong</strong><p>Perubahan stok{canSeeLogin ? " dan login staf" : ""} akan muncul di sini.</p></li>}
               {shown.map((i) => (
                 <li key={i.id}>
-                  <button type="button" className={`nb-item k-${kindOf(i.type)} ${i.read ? "" : "unread"}`} onClick={() => openItem(i)}>
+                  <button type="button" className={`nb-item k-${kindOf(i.type)} ${i.read ? "" : "unread"}`} onClick={() => readItem(i)}>
                     <span className="nb-ico">{iconOf(i.type)}</span>
-                    <span className="nb-txt"><strong>{i.title}</strong><span>{i.body}</span><time dateTime={i.createdAt}>{ago(i.createdAt, now)}</time></span>
+                    <span className="nb-txt">
+                      <span className="nb-row1"><em>{KIND_LABEL[i.type] ?? "Notifikasi"}</em><time dateTime={i.createdAt}>{ago(i.createdAt, now)}</time></span>
+                      <strong>{i.title}</strong>
+                      <span className="nb-prev">{parseBody(i.body).summary}</span>
+                    </span>
                     {!i.read && <i className="nb-dot" aria-label="Belum dibaca" />}
                   </button>
                 </li>
@@ -190,6 +238,7 @@ export default function NotificationBell({ role, onOpenView, onNew }: { role: Ro
             </ul>
 
             {items.length > 0 && <div className="nb-foot"><button type="button" className="nb-link danger" onClick={() => void clearAll()}>Hapus semua</button></div>}
+            </>}
           </div>
         </>,
         document.body,
