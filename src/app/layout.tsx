@@ -9,6 +9,9 @@ import "./finance.css";
 import "./history.css";
 import "./mobile-nav.css";
 import "./qr-pocket.css";
+import "./palettes.css";
+import "./decor.css";
+import "./notif.css";
 
 export const metadata: Metadata = {
   title: "Sistem Gudang SR12",
@@ -26,5 +29,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id"><body>{children}</body></html>;
+  return <html lang="id" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `try{var p=localStorage.getItem("gudangsync-palette-v1");if(p&&p!=="kardus")document.documentElement.dataset.palette=p;var t=localStorage.getItem("gudangsync-theme-v1");if(t==="dark")document.documentElement.dataset.theme="dark"}catch(e){}` }} /></head><body suppressHydrationWarning>{children}</body></html>;
 }

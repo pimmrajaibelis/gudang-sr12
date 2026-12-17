@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { apiError, fail, firstIssue } from "@/lib/api-helpers";
 import { productSchema } from "@/lib/products";
 import { movementFields } from "@/lib/stock-movements";
+import { actorOf, notifyStockChanges, safely, type StockChange } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     const oldBySku = new Map(found.map((p) => [p.sku.toLowerCase(), p]));
     const now = new Date();
     let created = 0, updated = 0;
+    const changes: StockChange[] = [];
     const ops = [...list.entries()].map(([key, p]) => {
       const old = oldBySku.get(key);
       const before = old?.stock ?? 0;
@@ -30,11 +32,13 @@ export async function POST(request: Request) {
       const movements = p.stock !== before
         ? { movements: { create: movementFields({ sku: p.sku, name: p.name, type: "IMPORT", before, after: p.stock, reason: old ? "Impor Excel/CSV" : "Produk baru dari impor", user, at: now }) } }
         : {};
+      if (p.stock !== before) changes.push({ sku: p.sku, name: p.name, before, after: p.stock });
       if (old) { updated++; return prisma.product.update({ where: { id: old.id }, data: { ...p, updatedAt: now, ...movements } }); }
       created++;
       return prisma.product.create({ data: { ...p, updatedAt: now, ...movements } });
     });
     for (let i = 0; i < ops.length; i += 500) await prisma.$transaction(ops.slice(i, i + 500));
+    await notifyStockChanges(changes.map((c) => ({ ...c, reason: "Impor Excel/CSV" })), actorOf(user)).catch(safely("stok:impor"));
     return NextResponse.json({ ok: true, count: list.size, created, updated });
   } catch (error) {
     return apiError(error, "Gagal mengimpor produk.");

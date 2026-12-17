@@ -4,6 +4,7 @@ import { requirePermission, requireUser } from "@/lib/auth";
 import { apiError, fail, firstIssue } from "@/lib/api-helpers";
 import { productSchema, seedFromSnapshotIfEmpty, toProductDTO } from "@/lib/products";
 import { movementData } from "@/lib/stock-movements";
+import { actorOf, notifyStockChanges, safely } from "@/lib/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       }
       return created;
     });
+    if (product.stock > 0) await notifyStockChanges([{ sku: product.sku, name: product.name, before: 0, after: product.stock, reason: "Produk baru ditambahkan" }], actorOf(user)).catch(safely("stok:produk-baru"));
     return NextResponse.json({ ok: true, product: toProductDTO(product) }, { status: 201 });
   } catch (error) {
     return apiError(error, "Gagal menyimpan produk.");

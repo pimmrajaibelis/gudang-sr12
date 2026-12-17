@@ -12,6 +12,8 @@ enum NotificationType {
   ORDER_CANCELLED_STOCK_RESTORED
   LOW_STOCK
   SYNC_FAILED
+  LOGIN
+  STOCK_CHANGE
 }
 
 enum Role {
@@ -51,6 +53,9 @@ model NotificationSettings {
   lowStock             Boolean  @default(true)
   lowStockThreshold    Int      @default(15)
   syncFailed           Boolean  @default(true)
+  /// Kotak pesan di header: info login admin/staf (untuk Owner & Admin) dan perubahan stok.
+  loginAlert           Boolean  @default(true)
+  stockChange          Boolean  @default(true)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -82,6 +87,8 @@ model Notification {
   status      NotificationStatus @default(PENDING)
   attempts    Int                @default(0)
   sentAt      DateTime?
+  /// Kapan notifikasi dibaca di kotak pesan header. null = belum dibaca.
+  readAt      DateTime?
   lastError   String?            @db.VarChar(1000)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
@@ -89,6 +96,7 @@ model Notification {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 /// Tabel lama untuk notifikasi stok. Digantikan oleh Product; dibiarkan agar migrasi tidak menghapus data.

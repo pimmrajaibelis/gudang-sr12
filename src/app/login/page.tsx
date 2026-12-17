@@ -2,6 +2,8 @@
 
 import { CSSProperties, FormEvent, PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import LeafBorder from "../../components/LeafBorder";
+import BrandLogo from "../../components/BrandLogo";
+import { BaseDecor, HalloweenBackdrop, HangDecor, hasOwnDecor } from "../../components/ThemeDecor";
 import VineHang from "../../components/VineHang";
 import QrPocket from "../../components/QrPocket";
 import Mascot from "../../components/Mascot";
@@ -32,26 +34,36 @@ const Shapes = () => (
   </>
 );
 
-/** Sepuluh maskot satu ukuran dalam satu kelompok besar, selang-seling: semuanya hanya animasi idle dan tidak bisa diklik. */
-const CREW: { skin: string; delay: number }[] = [
+/** Desktop: sepuluh maskot satu ukuran dalam satu kelompok besar, selang-seling: semuanya hanya animasi idle dan tidak bisa diklik. Di mobile (<=900px) maskot cewe disembunyikan dan lima cowo mengisi barisan penuh (lihat auth.css). */
+const CREW: { skin: string; delay: number; girl?: boolean }[] = [
   { skin: "ninja", delay: 0.4 },
-  { skin: "belanja", delay: 0.7 },
+  { skin: "belanja", delay: 0.7, girl: true },
   { skin: "jas", delay: 1.1 },
-  { skin: "hijabi", delay: 2.1 },
+  { skin: "hijabi", delay: 2.1, girl: true },
   { skin: "paket", delay: 0 },
-  { skin: "tani", delay: 1.3 },
+  { skin: "tani", delay: 1.3, girl: true },
   { skin: "pemancing", delay: 0.8 },
-  { skin: "gomilku", delay: 3.0 },
+  { skin: "gomilku", delay: 3.0, girl: true },
   { skin: "petani", delay: 1.5 },
-  { skin: "balerina", delay: 1.9 },
+  { skin: "balerina", delay: 1.9, girl: true },
 ];
+/** Animasi intro (produk jatuh, maskot melompat, lakban menempel) hanya sekali per kunjungan, walau Scene dipasang ulang. */
+let introDone = false;
+const INTRO_MS = 4300;
+
 function Scene({ className = "" }: { className?: string }) {
+  const [intro, setIntro] = useState(!introDone);
+  useEffect(() => {
+    if (!intro) return;
+    const t = window.setTimeout(() => { introDone = true; setIntro(false); }, INTRO_MS);
+    return () => window.clearTimeout(t);
+  }, [intro]);
   return (
-    <div className={`lg-scene crowd ${className}`}>
+    <div className={`lg-scene crowd ${intro ? "intro" : ""} ${className}`}>
       <Spark className="a" /><Spark className="b" /><Spark className="c" />
       <SrCrate />
       <div className="lg-crew">
-        {CREW.map((m, i) => <Mascot key={m.skin} skin={m.skin} pose="wave" size={220} delay={m.delay} interactive={false} className={`crew k${i}`} />)}
+        {CREW.map((m, i) => <Mascot key={m.skin} skin={m.skin} pose="wave" size={220} delay={m.delay} interactive={false} className={`crew k${i}${m.girl ? " girl" : ""}`} />)}
       </div>
     </div>
   );
@@ -68,6 +80,7 @@ export default function LoginPage() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [palette, setPalette] = useState("kardus");
   const [shake, setShake] = useState(0);
   const [nextPath, setNextPath] = useState("");
 
@@ -90,6 +103,9 @@ export default function LoginPage() {
     if (n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) setNextPath(n);
   }, []);
   const goNext = useCallback(() => { window.setTimeout(() => { window.location.href = nextPath || "/"; }, 650); }, [nextPath]);
+  useEffect(() => {
+    try { const pal = localStorage.getItem("gudangsync-palette-v1"); if (pal && pal !== "kardus") { document.documentElement.dataset.palette = pal; setPalette(pal); } else delete document.documentElement.dataset.palette; } catch {}
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("gudangsync-theme-v1", theme); } catch {}
@@ -169,8 +185,9 @@ export default function LoginPage() {
 
   return (
     <main className="lg-page">
-      <VineHang className="lg-vines" />
-      <LeafBorder className="lg-leaves" />
+      {palette === "halloween" && <HalloweenBackdrop view="login" />}
+      {hasOwnDecor(palette) ? <HangDecor palette={palette} className="lg-vines" /> : <VineHang className="lg-vines" />}
+      {hasOwnDecor(palette) ? <BaseDecor palette={palette} className="lg-leaves" /> : <LeafBorder className="lg-leaves" />}
       <button type="button" className="lg-theme" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Ganti tema">
         {theme === "light" ? Icon.moon : Icon.sun}
       </button>
@@ -179,7 +196,7 @@ export default function LoginPage() {
         {/* Form (tersembunyi sampai panel dibuka) */}
         <section className="lg-formside" aria-hidden={!open}>
           <div className="lg-formtop">
-            <div className="lg-brand"><img className="lg-logo-img" src="/brand/logo-sr12-khalifa.png" alt="SR12 Khalifa" width={1128} height={239} /></div>
+            <div className="lg-brand"><BrandLogo className="lg-logo-img" /></div>
             <button type="button" className="lg-back" onClick={() => setOpen(false)}>{Icon.back} Kembali</button>
           </div>
 
