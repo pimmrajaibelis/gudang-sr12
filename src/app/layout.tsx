@@ -5,6 +5,7 @@ import "./auth.css";
 import "./streak.css";
 import "./mascot.css";
 import "./leaves.css";
+import "./christmas.css";
 import "./finance.css";
 import "./history.css";
 import "./mobile-nav.css";
