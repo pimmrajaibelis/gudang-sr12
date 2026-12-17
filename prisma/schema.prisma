@@ -247,6 +247,7 @@ model Sale {
   voidedBy    String?    @db.VarChar(120)
   voidReason  String?    @db.VarChar(255)
   items       SaleItem[]
+  returns     SaleReturn[]
 
   @@index([createdAt])
   @@index([cashierId, createdAt])
@@ -266,4 +267,68 @@ model SaleItem {
 
   @@index([saleId])
   @@index([productId])
+}
+
+/// Retur pelanggan: selalu merujuk satu transaksi Kasir. Transaksi asal tidak diubah/dihapus.
+/// Uang kembali dicatat sebagai pengeluaran "Pengembalian dana" di Keuangan (dihitung dari tabel ini, bukan disalin).
+model SaleReturn {
+  id            String           @id @default(cuid())
+  returnNo      String           @unique @db.VarChar(40)
+  clientRef     String           @unique @db.VarChar(64)
+  saleId        String
+  reason        String           @db.VarChar(255)
+  refund        Float
+  /// Tunai | Transfer | QRIS — cara uang dikembalikan ke pelanggan.
+  refundMethod  String           @db.VarChar(16)
+  createdById   String           @db.VarChar(191)
+  createdByName String           @db.VarChar(120)
+  createdAt     DateTime         @default(now())
+  sale          Sale             @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  items         SaleReturnItem[]
+
+  @@index([saleId])
+  @@index([createdAt])
+  @@index([createdById, createdAt])
+}
+
+/// condition: LAYAK (kembali ke stok) | RUSAK (tidak masuk stok, tidak boleh dijual lagi).
+model SaleReturnItem {
+  id         String     @id @default(cuid())
+  returnId   String
+  saleItemId String?    @db.VarChar(191)
+  productId  String?    @db.VarChar(191)
+  sku        String     @db.VarChar(100)
+  name       String     @db.VarChar(300)
+  quantity   Int
+  price      Float
+  condition  String     @db.VarChar(16)
+  restocked  Boolean    @default(false)
+  ret        SaleReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([returnId])
+  @@index([saleItemId])
+}
+
+/// Shift kasir: uang awal laci → tutup kasir dengan hitung uang fisik. openKey = cashierId selama shift terbuka
+/// (null saat ditutup) dan UNIK, jadi satu kasir tidak bisa punya dua shift terbuka sekaligus.
+model CashShift {
+  id           String    @id @default(cuid())
+  cashierId    String    @db.VarChar(191)
+  cashierName  String    @db.VarChar(120)
+  openKey      String?   @unique @db.VarChar(191)
+  openingCash  Float
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+  cashSales    Float?
+  otherSales   Float?
+  saleCount    Int?
+  voidedCount  Int?
+  cashRefunds  Float?
+  expectedCash Float?
+  countedCash  Float?
+  difference   Float?
+  note         String?   @db.VarChar(255)
+
+  @@index([cashierId, openedAt])
+  @@index([openedAt])
 }

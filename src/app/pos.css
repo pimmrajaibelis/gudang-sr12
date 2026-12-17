@@ -32,3 +32,31 @@
   .pos-print,.pos-receipt-box{position:static!important;background:none!important;box-shadow:none!important;transform:none!important;animation:none!important}
   .pos-receipt{position:fixed;left:0;top:0;width:72mm}
 }
+
+/* ===== Retur & Shift kasir ===== */
+.pos-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#2fb872;vertical-align:middle}
+.pos-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px;padding:11px 14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface-soft);font-size:12px;color:var(--muted)}
+.pos-sub{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.pos-actions{white-space:nowrap}
+.pos-actions button{margin-right:4px}
+.pos-neg{color:#c23d3d;font-weight:700}
+.pos-shift{display:grid;gap:16px}
+.pos-shift-card{display:grid;gap:12px;padding:18px;max-width:560px}
+.pos-shift-card h2{margin:0;font-size:15px}
+.pos-shift-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pos-live{padding:3px 10px;border-radius:99px;background:rgba(47,184,114,.15);color:#1f9a5c;font-size:11px;font-weight:800}
+.pos-sum{display:grid;gap:8px}
+.pos-sum div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.pos-sum .hl{padding-top:8px;border-top:1px dashed var(--line);font-size:15px}
+.pos-close{display:grid;gap:12px}
+.pos-diff{padding:9px 12px;border-radius:10px;font-weight:800;font-size:13px}
+.pos-diff.ok{background:rgba(47,184,114,.14);color:#1f9a5c}
+.pos-diff.bad{background:rgba(217,76,76,.13);color:#c23d3d}
+.pos-return-box{width:min(560px,100%);display:grid;gap:12px;max-height:92vh;overflow:auto}
+.pos-ret-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.pos-ret-line strong,.pos-ret-line small{display:block}
+.pos-ret-line small{color:var(--muted);font-size:11px}
+.pos-ret-ctl{display:flex;gap:6px;flex:none}
+.pos-ret-ctl input,.pos-ret-ctl select{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+.pos-ret-ctl input{width:56px;text-align:center}
+@media(max-width:560px){.pos-ret-line{flex-direction:column;align-items:flex-start}}

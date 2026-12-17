@@ -12,7 +12,7 @@ import { notifyLowStock } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
-/** Riwayat transaksi. Kasir hanya melihat miliknya; ?finance=1 mengembalikan semua untuk halaman Keuangan. */
+/** Riwayat transaksi (beserta retur). Kasir hanya melihat miliknya; ?finance=1 mengembalikan semua untuk halaman Keuangan. */
 export async function GET(request: Request) {
   try {
     const user = await requireUser();
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     if (!can(user.role, finance ? "finance:view" : "pos:sell")) return fail("Role Anda tidak memiliki akses untuk tindakan ini.", 403);
     const sales = await prisma.sale.findMany({
       where: finance || can(user.role, "pos:void") ? {} : { cashierId: user.id },
-      include: { items: true },
+      include: { items: true, returns: { include: { items: true }, orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" },
       take: finance ? undefined : 200,
     });

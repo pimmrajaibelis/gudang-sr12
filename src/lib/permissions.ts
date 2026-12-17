@@ -22,7 +22,7 @@ export const PERMISSIONS = [
   "finance:view", // lihat halaman Keuangan (ringkasan & riwayat)
   "finance:write", // catat pemasukan/pengeluaran, konfirmasi pembayaran, koreksi
   "pos:sell", // menu Kasir: transaksi POS & struk
-  "pos:void", // Kasir: beri diskon, batalkan transaksi, lihat transaksi semua kasir
+  "pos:void", // Kasir: beri diskon, batalkan transaksi, proses retur, lihat transaksi & shift semua kasir
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

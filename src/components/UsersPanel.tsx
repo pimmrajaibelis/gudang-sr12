@@ -17,7 +17,7 @@ const PERM_LABEL: Record<Permission, string> = {
   "finance:view": "Lihat keuangan",
   "finance:write": "Catat & koreksi keuangan",
   "pos:sell": "Kasir: transaksi POS & struk",
-  "pos:void": "Kasir: diskon & batalkan transaksi",
+  "pos:void": "Kasir: diskon, batal & retur",
 };
 
 const lastSeen = (v: string | null) => (v ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "Belum pernah masuk");

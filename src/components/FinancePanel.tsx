@@ -15,9 +15,11 @@ type Inv = { id: string; invoiceNo: string; name: string; quantity: number; pric
 type Kind = "in" | "out";
 type Entry = {
   id: string; kind: Kind; date: string; category: string; note: string; ref: string; amount: number;
-  source: "manual" | "invoice" | "demo"; invoiceId?: string; createdAt: string;
+  source: "manual" | "invoice" | "demo" | "pos"; invoiceId?: string; createdAt: string;
   voided?: { reason: string; at: string };
 };
+/** Transaksi Kasir dari server. Dihitung langsung ke Keuangan (tidak disalin ke localStorage), jadi tidak mungkin tercatat dobel. */
+type PosSale = { id: string; receiptNo: string; method: string; total: number; cashierName: string; createdAt: string; voidedAt: string | null; voidReason: string | null; returns: { id: string; returnNo: string; refund: number; refundMethod: string; reason: string; createdAt: string }[] };
 type Store = { opening: number; entries: Entry[] };
 type Tab = "summary" | "in" | "out" | "history";
 type PeriodId = "day" | "week" | "days30" | "month";
@@ -38,6 +40,7 @@ const rangeLabel = (a: number, b: number) => (a === b ? dayLabel(a) : `${dayLabe
 /* ---------- tanggal (per hari, zona waktu perangkat) ---------- */
 const dnOf = (s: string) => { const [y, m, d] = s.split("-").map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 86400000); };
 const strOf = (dn: number) => new Date(dn * 86400000).toISOString().slice(0, 10);
+const localDate = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const todayDn = () => { const n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000); };
 
 type Range = { start: number; end: number; pStart: number; pEnd: number };
@@ -108,8 +111,8 @@ function EntryTable({ list, showKind, canWrite, onVoid }: { list: Entry[]; showK
       <td><span className="category-pill">{e.category}</span></td>
       <td className="fin-note"><strong>{e.note || "—"}</strong>{e.ref && <small>{e.ref}</small>}{e.voided && <small className="fin-void-reason">Dibatalkan: {e.voided.reason}</small>}</td>
       <td className={`fin-amt ${e.kind}`}>{e.kind === "in" ? "+" : "-"}{money(e.amount)}</td>
-      <td>{e.voided ? <span className="fin-badge void">Dibatalkan</span> : <span className="fin-badge ok"><i/>Terkonfirmasi</span>}{e.source === "demo" && <span className="fin-badge demo">Contoh</span>}</td>
-      <td><div className="row-actions">{canWrite && !e.voided && <button onClick={() => onVoid(e)} title="Batalkan catatan (wajib alasan)" aria-label="Batalkan catatan">↺</button>}</div></td>
+      <td>{e.voided ? <span className="fin-badge void">Dibatalkan</span> : <span className="fin-badge ok"><i/>Terkonfirmasi</span>}{e.source === "demo" && <span className="fin-badge demo">Contoh</span>}{e.source === "pos" && <span className="fin-badge demo" title="Otomatis dari menu Kasir. Batalkan atau retur lewat menu Kasir.">Kasir</span>}</td>
+      <td><div className="row-actions">{canWrite && !e.voided && e.source !== "pos" && <button onClick={() => onVoid(e)} title="Batalkan catatan (wajib alasan)" aria-label="Batalkan catatan">↺</button>}</div></td>
     </tr>)}
   </tbody></table></div>;
 }
@@ -158,6 +161,7 @@ export default function FinancePanel({ invoices, canWrite, onToast }: { invoices
   const [voiding, setVoiding] = useState<Entry | null>(null);
   const [voidReason, setVoidReason] = useState("");
   const [editOpening, setEditOpening] = useState<string | null>(null);
+  const [posSales, setPosSales] = useState<PosSale[]>([]);
   const [hq, setHq] = useState(""); const [hKind, setHKind] = useState<"all" | Kind>("all"); const [hFrom, setHFrom] = useState(""); const [hTo, setHTo] = useState("");
 
   useEffect(() => {
@@ -167,8 +171,22 @@ export default function FinancePanel({ invoices, canWrite, onToast }: { invoices
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (loaded) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} } }, [store, loaded]);
+  useEffect(() => {
+    let off = false;
+    fetch("/api/pos?finance=1", { cache: "no-store" }).then((r) => r.json()).then((d: { ok: boolean; sales?: PosSale[] }) => { if (!off && d.ok && d.sales) setPosSales(d.sales); }).catch(() => { if (!off) onToast("Transaksi Kasir belum bisa dimuat ke Keuangan."); });
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const { entries, opening } = store;
+  const { opening } = store;
+  /* Pemasukan = pembayaran Kasir yang lunas (batal tidak dihitung); retur = pengeluaran "Pengembalian dana" terhubung ke struk asal. */
+  const posEntries = useMemo<Entry[]>(() => posSales.flatMap((sale) => {
+    const out: Entry[] = [];
+    if (sale.total > 0) out.push({ id: `pos-${sale.id}`, kind: "in", date: localDate(sale.createdAt), category: "Penjualan", note: `Kasir ${sale.cashierName} · ${sale.method}`, ref: sale.receiptNo, amount: sale.total, source: "pos", createdAt: sale.createdAt, ...(sale.voidedAt ? { voided: { reason: sale.voidReason || "Dibatalkan di Kasir", at: sale.voidedAt } } : {}) });
+    for (const r of sale.returns) if (r.refund > 0) out.push({ id: `ret-${r.id}`, kind: "out", date: localDate(r.createdAt), category: "Pengembalian dana", note: `Retur ${sale.receiptNo} · ${r.reason} (${r.refundMethod})`, ref: r.returnNo, amount: r.refund, source: "pos", createdAt: r.createdAt });
+    return out;
+  }), [posSales]);
+  const entries = useMemo(() => [...posEntries, ...store.entries], [posEntries, store.entries]);
   const r = useMemo(() => rangeOf(period, today || todayDn()), [period, today]);
   const T = today || todayDn();
 

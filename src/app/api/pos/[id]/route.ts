@@ -21,6 +21,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // Bersyarat, jadi dua klik bersamaan tidak mengembalikan stok dua kali.
       const { count } = await tx.sale.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: now, voidedBy: (user.name || user.email).slice(0, 120), voidReason: parsed.data.reason } });
       if (!count) throw new HttpError(409, "Transaksi tidak ditemukan atau sudah dibatalkan.");
+      // Baris transaksi sudah terkunci oleh updateMany di atas, jadi retur yang bersamaan sudah pasti terlihat di sini.
+      if (await tx.saleReturn.count({ where: { saleId: id } })) throw new HttpError(409, "Transaksi ini sudah punya retur, tidak bisa dibatalkan.");
       const sale = await tx.sale.findUniqueOrThrow({ where: { id }, include: { items: true } });
       const products: Product[] = [];
       for (const item of [...sale.items].sort((a, b) => (a.productId ?? "").localeCompare(b.productId ?? ""))) {
