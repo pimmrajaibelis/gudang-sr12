@@ -12,13 +12,13 @@
     "theme_color": "#2563eb",
     "icons": [
       {
-        "src": "/icons/logoku.png",
+        "src": "/icons/logoku192.png",
         "sizes": "192x192",
         "type": "image/png",
         "purpose": "any"
       },
       {
-        "src": "/icons/logoku512.png",
+        "src": "/icons/logoku513.png",
         "sizes": "512x512",
         "type": "image/png",
         "purpose": "any"
