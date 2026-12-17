@@ -15,10 +15,17 @@ import "./palettes.css";
 import "./decor.css";
 import "./notif.css";
 
+
 export const metadata: Metadata = {
-  title: "Sistem Gudang SR12",
-  description: "Pemantauan stok gudang dan notifikasi pesanan",
-  manifest: "/manifest.webmanifest"
+  title: "GudangKu",
+  description: "Aplikasi manajemen gudang",
+  manifest: "/manifest.json",
+  applicationName: "GudangKu",
+  appleWebApp: {
+    capable: true,
+    title: "GudangKu",
+    statusBarStyle: "default"
+  }
 };
 
 export const viewport: Viewport = {
