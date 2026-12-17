@@ -17,6 +17,7 @@ const PUBLIC_ASSETS = [
   "/manifest.json",
   "/icons/logoku.png",
   "/icons/logoku512.png",
+  "/.well-known/assetlinks.json",
 ];
 
 export async function middleware(request: NextRequest) {
