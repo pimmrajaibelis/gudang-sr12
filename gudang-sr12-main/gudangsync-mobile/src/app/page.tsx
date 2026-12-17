@@ -1,0 +1,211 @@
+"use client";
+
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+
+type Product = { id: string; sku: string; name: string; category: string; stock: number; reserved: number; price: number; location: string; updatedAt: string };
+type View = "dashboard" | "products" | "outgoing" | "sync" | "settings";
+type OutgoingInvoice = { id: string; invoiceNo: string; productId: string; sku: string; name: string; quantity: number; price: number; receiver: string; createdAt: string; };
+type ApiConfig = { name: string; baseUrl: string; productsPath: string; apiKey: string; authHeader: string; authPrefix: string; mode: "pull" | "push"; };
+
+const initialProducts: Product[] = [
+  { id: "1", sku: "SKU-001", name: "Kopi Arabika 250g", category: "Minuman", stock: 42, reserved: 5, price: 68000, location: "Rak A-01", updatedAt: "2026-10-16T08:30:00.000Z" },
+  { id: "2", sku: "SKU-002", name: "Gula Aren 500g", category: "Bahan baku", stock: 12, reserved: 2, price: 32000, location: "Rak A-02", updatedAt: "2026-10-16T08:15:00.000Z" },
+  { id: "3", sku: "SKU-003", name: "Botol Minum 750ml", category: "Peralatan", stock: 8, reserved: 1, price: 45000, location: "Rak B-01", updatedAt: "2026-10-15T14:20:00.000Z" },
+  { id: "4", sku: "SKU-004", name: "Teh Melati 100g", category: "Minuman", stock: 65, reserved: 8, price: 27000, location: "Rak A-03", updatedAt: "2026-10-16T07:50:00.000Z" },
+  { id: "5", sku: "SKU-005", name: "Susu Oat 1L", category: "Minuman", stock: 4, reserved: 1, price: 39000, location: "Rak C-02", updatedAt: "2026-10-15T10:00:00.000Z" },
+  { id: "6", sku: "SKU-006", name: "Kantong Kemasan", category: "Kemasan", stock: 120, reserved: 10, price: 500, location: "Rak D-01", updatedAt: "2026-10-14T09:45:00.000Z" },
+];
+const fmt = (value: number) => new Intl.NumberFormat("id-ID").format(value);
+const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+const dateFmt = (value: string) => new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+
+export default function Home() {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [view, setView] = useState<View>("dashboard");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [threshold, setThreshold] = useState(15);
+  const [toast, setToast] = useState("");
+  const [apiConfig, setApiConfig] = useState<ApiConfig>({ name: "API Gudang Saya", baseUrl: "", productsPath: "/products", apiKey: "", authHeader: "Authorization", authPrefix: "Bearer ", mode: "pull" });
+  const [apiBusy, setApiBusy] = useState(false);
+  const [apiStatus, setApiStatus] = useState("");
+  const [modal, setModal] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [form, setForm] = useState({ sku: "", name: "", category: "Umum", stock: "0", reserved: "0", price: "0", location: "Gudang utama" });
+  const [outgoingInvoices, setOutgoingInvoices] = useState<OutgoingInvoice[]>([]);
+  const [outgoingForm, setOutgoingForm] = useState({ productId: "", quantity: "1", receiver: "" });
+  const [activeInvoice, setActiveInvoice] = useState<OutgoingInvoice | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem("gudangsync-theme-v1");
+      const saved = localStorage.getItem("gudangsync-products-v1");
+      if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+      const savedApi = localStorage.getItem("gudangsync-custom-api-v1");
+      if (savedApi) setApiConfig({ name: "API Gudang Saya", baseUrl: "", productsPath: "/products", apiKey: "", authHeader: "Authorization", authPrefix: "Bearer ", mode: "pull", ...(JSON.parse(savedApi) as Partial<ApiConfig>) });
+      const savedThreshold = localStorage.getItem("gudangsync-threshold-v1");
+      const savedInvoices = localStorage.getItem("gudangsync-outgoing-invoices-v1");
+      if (savedInvoices) setOutgoingInvoices(JSON.parse(savedInvoices) as OutgoingInvoice[]);
+      if (saved) setProducts(JSON.parse(saved) as Product[]);
+      if (savedThreshold) setThreshold(Math.max(1, Number(savedThreshold) || 15));
+    } catch { setToast("Data lokal tidak dapat dibaca."); }
+  }, []);
+
+  useEffect(() => { localStorage.setItem("gudangsync-products-v1", JSON.stringify(products)); }, [products]);
+  useEffect(() => { localStorage.setItem("gudangsync-outgoing-invoices-v1", JSON.stringify(outgoingInvoices)); }, [outgoingInvoices]);
+  useEffect(() => { localStorage.setItem("gudangsync-theme-v1", theme); document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { localStorage.setItem("gudangsync-threshold-v1", String(threshold)); }, [threshold]);
+  useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(""), 3200); return () => window.clearTimeout(timer); }, [toast]);
+
+  const lowStock = products.filter((p) => p.stock - p.reserved <= threshold);
+  const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
+  const totalValue = products.reduce((sum, p) => sum + p.stock * p.price, 0);
+  const filteredProducts = useMemo(() => products.filter((p) => {
+    const matchesQuery = `${p.sku} ${p.name} ${p.category} ${p.location}`.toLowerCase().includes(query.toLowerCase());
+    const matchesFilter = filter === "all" || (filter === "low" ? p.stock - p.reserved <= threshold : p.stock - p.reserved > threshold);
+    return matchesQuery && matchesFilter;
+  }), [products, query, filter, threshold]);
+
+  function saveApiConfig() {
+    try {
+      const url = new URL(apiConfig.baseUrl);
+      if (!(["http:", "https:"].includes(url.protocol)) || !apiConfig.productsPath.trim().startsWith("/")) throw new Error("URL API atau path produk tidak valid.");
+      localStorage.setItem("gudangsync-custom-api-v1", JSON.stringify(apiConfig));
+      setToast("Pengaturan API disimpan di browser ini.");
+    } catch (error) { setToast(error instanceof Error ? error.message : "Pengaturan API tidak valid."); }
+  }
+  async function runApiSync(mode: "test" | "pull" | "push") {
+    if (!apiConfig.baseUrl.trim()) { setToast("Isi URL dasar API terlebih dahulu."); return; }
+    setApiBusy(true); setApiStatus("");
+    try {
+      const response = await fetch("/api/custom-sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: apiConfig, action: mode, products }) });
+      const result = await response.json() as { ok?: boolean; message?: string; products?: Product[]; count?: number };
+      if (!response.ok || !result.ok) throw new Error(result.message || "Permintaan API gagal.");
+      if (mode === "pull" && result.products) {
+        const incoming = result.products.map((item, index) => ({ ...item, id: item.id || `api-${item.sku}-${index}`, reserved: Number(item.reserved) || 0, updatedAt: item.updatedAt || new Date().toISOString() }));
+        setProducts((old) => { const bySku = new Map(old.map((p) => [p.sku.toLowerCase(), p])); for (const item of incoming) { const prev = bySku.get(item.sku.toLowerCase()); bySku.set(item.sku.toLowerCase(), { ...prev, ...item, id: prev?.id || item.id }); } return Array.from(bySku.values()); });
+        setApiStatus(`${incoming.length} produk diterima dari API dan digabung berdasarkan SKU.`);
+      } else if (mode === "push") setApiStatus(`${result.count ?? products.length} produk dikirim ke API.`);
+      else setApiStatus(result.message || "API berhasil dihubungi.");
+      setToast(mode === "test" ? "Tes koneksi API berhasil." : "Sinkronisasi API selesai.");
+    } catch (error) { const message = error instanceof Error ? error.message : "Tidak dapat menghubungi API."; setApiStatus(message); setToast(message); }
+    finally { setApiBusy(false); }
+  }
+
+  function openNew() {
+    setEditing(null); setForm({ sku: "", name: "", category: "Umum", stock: "0", reserved: "0", price: "0", location: "Gudang utama" }); setModal(true);
+  }
+  function openEdit(product: Product) {
+    setEditing(product); setForm({ sku: product.sku, name: product.name, category: product.category, stock: String(product.stock), reserved: String(product.reserved), price: String(product.price), location: product.location }); setModal(true);
+  }
+  function saveProduct() {
+    const sku = form.sku.trim(); const name = form.name.trim();
+    if (!sku || !name) { setToast("SKU dan nama produk wajib diisi."); return; }
+    const stock = Number(form.stock);
+    const reserved = form.reserved.trim() === "" ? 0 : Number(form.reserved);
+    const price = Number(form.price);
+    if (form.stock.trim() === "" || !Number.isFinite(stock) || stock < 0) { setToast("Stok fisik tidak boleh kosong atau kurang dari 0."); return; }
+    if (!Number.isFinite(reserved) || reserved < 0) { setToast("Stok dipesan tidak boleh kurang dari 0."); return; }
+    if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) { setToast("Harga tidak boleh kosong atau kurang dari 0."); return; }
+    if (products.some((p) => p.sku.toLowerCase() === sku.toLowerCase() && p.id !== editing?.id)) { setToast("SKU sudah digunakan produk lain."); return; }
+    const product: Product = { id: editing?.id ?? crypto.randomUUID(), sku, name, category: form.category.trim() || "Umum", stock, reserved, price, location: form.location.trim() || "Gudang utama", updatedAt: new Date().toISOString() };
+    setProducts((old) => editing ? old.map((p) => p.id === editing.id ? product : p) : [product, ...old]); setModal(false); setToast(editing ? "Produk berhasil diperbarui." : "Produk berhasil ditambahkan.");
+  }
+  function deleteProduct(product: Product) {
+    if (!window.confirm(`Hapus produk ${product.name}?`)) return;
+    setProducts((old) => old.filter((p) => p.id !== product.id)); setToast("Produk dihapus.");
+  }
+  function exportCsv() {
+    const rows = [["SKU", "Nama Produk", "Kategori", "Stok Fisik", "Stok Dipesan", "Stok Tersedia", "Harga", "Lokasi", "Diperbarui"], ...products.map((p) => [p.sku, p.name, p.category, p.stock, p.reserved, p.stock - p.reserved, p.price, p.location, p.updatedAt])];
+    const csv = "\uFEFF" + rows.map((row) => row.map((v) => escapeCsv(v)).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); const link = document.createElement("a"); link.href = url; link.download = `gudangsync-stok-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url); setToast("File CSV berhasil diekspor dan bisa dibuka di Excel.");
+  }
+  function parseCsv(text: string): string[][] {
+    const rows: string[][] = []; let row: string[] = []; let cell = ""; let quoted = false;
+    const source = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < source.length; i++) { const c = source[i]; if (c === '"' && quoted && source[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = !quoted; else if (c === "," && !quoted) { row.push(cell); cell = ""; } else if ((c === "\n" || c === "\r") && !quoted) { if (c === "\r" && source[i + 1] === "\n") i++; row.push(cell); if (row.some((v) => v.trim())) rows.push(row); row = []; cell = ""; } else cell += c; }
+    row.push(cell); if (row.some((v) => v.trim())) rows.push(row); return rows;
+  }
+  async function importCsv(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      const rows = parseCsv(await file.text()); if (rows.length < 2) throw new Error("File tidak berisi data produk.");
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      const index = (...names: string[]) => headers.findIndex((h) => names.includes(h));
+      const skuIndex = index("sku", "kode sku"); const nameIndex = index("nama produk", "nama", "name");
+      if (skuIndex < 0 || nameIndex < 0) throw new Error("Kolom wajib: SKU dan Nama Produk. Gunakan template CSV dari tombol Ekspor.");
+      const mapped = rows.slice(1).map((r, i): Product | null => {
+        const sku = (r[skuIndex] ?? "").trim(); const name = (r[nameIndex] ?? "").trim(); if (!sku || !name) return null;
+        const read = (names: string[], fallback: string) => { const idx = index(...names); return idx < 0 ? fallback : (r[idx] ?? fallback).trim(); };
+        const stockRaw = read(["stok fisik", "stok", "stock"], "0"); const reservedRaw = read(["stok dipesan", "reserved"], "0"); const priceRaw = read(["harga", "price"], "0");
+        const stock = Number(stockRaw); const reserved = reservedRaw === "" || reservedRaw === "-" ? 0 : Number(reservedRaw); const price = Number(priceRaw);
+        if (![stock, reserved, price].every(Number.isFinite) || stock < 0 || reserved < 0 || price < 0) throw new Error(`Baris ${i + 2}: stok, stok dipesan, dan harga tidak boleh negatif.`);
+        return { id: `import-${sku}-${i}`, sku, name, category: read(["kategori", "category"], "Umum") || "Umum", stock, reserved, price, location: read(["lokasi", "location"], "Gudang utama") || "Gudang utama", updatedAt: new Date().toISOString() };
+      }).filter((p): p is Product => p !== null);
+      if (!mapped.length) throw new Error("Tidak ada baris produk valid yang dapat diimpor.");
+      setProducts((old) => { const bySku = new Map(old.map((p) => [p.sku.toLowerCase(), p])); for (const p of mapped) { const existing = bySku.get(p.sku.toLowerCase()); bySku.set(p.sku.toLowerCase(), { ...p, id: existing?.id ?? p.id }); } return Array.from(bySku.values()); });
+      setToast(`${mapped.length} produk berhasil diimpor/diperbarui.`); setView("products");
+    } catch (error) { setToast(error instanceof Error ? error.message : "Gagal membaca file."); }
+    finally { event.target.value = ""; }
+  }
+
+  const navItems: { id: View; label: string; icon: string }[] = [{ id: "dashboard", label: "Ringkasan", icon: "▦" }, { id: "products", label: "Produk & Stok", icon: "▤" }, { id: "outgoing", label: "Keluarkan Barang", icon: "↗" }, { id: "sync", label: "Sinkronisasi", icon: "⇄" }, { id: "settings", label: "Pengaturan", icon: "⚙" }];
+
+  return <main className="app-shell" data-theme={theme}>
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark">G</div><div><strong>GudangSync</strong><span>INVENTORY WORKSPACE</span></div></div>
+      <div className="workspace-label">MENU UTAMA</div>
+      <nav>{navItems.map((item) => <button key={item.id} className={`nav-item ${view === item.id ? "active" : ""}`} onClick={() => setView(item.id)}><span className="nav-icon">{item.icon}</span>{item.label}{item.id === "products" && <span className="nav-count">{products.length}</span>}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="connection-dot"/><div><strong>Mode lokal aktif</strong><span>API Shopee belum terhubung</span></div></div>
+      <div className="sidebar-foot">GudangSync <span>v1.0</span></div>
+    </aside>
+    <section className="main-area">
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{navItems.find((i) => i.id === view)?.label}</strong></div><div className="topbar-right"><span className="demo-pill"><i/> DATA DEMO</span><div className="avatar">GS</div></div></header>
+      <div className="content">
+        {view === "dashboard" && <>
+          <div className="page-heading"><div><div className="eyebrow">RINGKASAN INVENTORI</div><h1>Selamat datang di GudangSync</h1><p>Pantau persediaan barang dan kelola stok gudang dalam satu tempat.</p></div><button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button></div>
+          <div className="notice"><div className="notice-icon">i</div><div><strong>Belum terhubung ke Shopee</strong><p>Data saat ini tersimpan di browser perangkat ini. Impor file CSV dari Excel untuk mulai menggunakan data produk sendiri.</p></div><button className="notice-action" onClick={() => setView("sync")}>Lihat koneksi <span>→</span></button></div>
+          <div className="stats-grid"><article className="stat-card"><div className="stat-top"><span>Total produk</span><span className="stat-icon blue">▤</span></div><div className="stat-value">{fmt(products.length)}</div><div className="stat-foot">SKU terdaftar di inventori</div></article><article className="stat-card"><div className="stat-top"><span>Total stok fisik</span><span className="stat-icon violet">▦</span></div><div className="stat-value">{fmt(totalUnits)} <small>unit</small></div><div className="stat-foot">Termasuk stok yang dipesan</div></article><article className="stat-card"><div className="stat-top"><span>Stok hampir habis</span><span className="stat-icon amber">⚠</span></div><div className="stat-value">{fmt(lowStock.length)}</div><div className="stat-foot"><span className="warning-text">Perlu diperiksa</span> · batas {threshold} unit</div></article><article className="stat-card"><div className="stat-top"><span>Nilai persediaan</span><span className="stat-icon green">Rp</span></div><div className="stat-value money-value">{money(totalValue)}</div><div className="stat-foot">Perkiraan berdasarkan harga produk</div></article></div>
+          <div className="dashboard-grid"><section className="card table-card"><div className="card-heading"><div><h2>Produk terbaru</h2><p>Ringkasan produk dalam inventori</p></div><button className="text-btn" onClick={() => setView("products")}>Lihat semua <span>→</span></button></div><ProductTable products={[...products].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} compact/></section><section className="card low-card"><div className="card-heading"><div><h2>Perhatian stok</h2><p>Stok tersedia di bawah batas</p></div><span className="count-badge">{lowStock.length}</span></div>{lowStock.length ? <div className="low-list">{lowStock.slice(0, 5).map((p) => <div className="low-item" key={p.id}><div className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</div><div className="low-info"><strong>{p.name}</strong><span>{p.sku}</span></div><span className="stock-warning">{fmt(p.stock - p.reserved)} unit</span></div>)}</div> : <div className="empty-state"><span>✓</span><strong>Semua stok aman</strong><p>Tidak ada produk di bawah batas stok.</p></div>}<button className="secondary-btn full-btn" onClick={() => { setFilter("low"); setView("products"); }}>Periksa stok rendah <span>→</span></button></section></div>
+          <section className="card quick-card"><div><div className="quick-icon">⇅</div><div><h2>Kelola data inventori</h2><p>Gunakan CSV untuk memindahkan data antara Excel dan GudangSync.</p></div></div><div className="quick-actions"><button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor CSV</button><button className="secondary-btn" onClick={exportCsv}>↓ Ekspor ke Excel</button></div></section>
+        </>}
+        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div><button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button></div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor CSV</button><button className="secondary-btn" onClick={exportCsv}>↓ Ekspor</button></div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><ProductTable products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
+        {view === "outgoing" && <>
+          <div className="page-heading"><div><div className="eyebrow">TRANSAKSI GUDANG</div><h1>Keluarkan Barang</h1><p>Buat bukti pengeluaran barang dan kurangi stok secara otomatis.</p></div><button className="primary-btn outgoing-top-action" type="button" onClick={() => document.getElementById("outgoing-form")?.scrollIntoView({ behavior: "smooth", block: "center" })}><span>＋</span> Buat invoice</button></div>
+          <div className="outgoing-layout">
+            <section className="card outgoing-form-card" id="outgoing-form"><div className="card-heading"><div><h2>Form pengeluaran</h2><p>Isi data barang dan penerima untuk membuat invoice.</p></div><span className="status-badge local"><i/> Stok otomatis</span></div>
+              <form className="outgoing-form" onSubmit={(e) => { e.preventDefault(); const product = products.find((p) => p.id === outgoingForm.productId); const quantity = Number(outgoingForm.quantity); const receiver = outgoingForm.receiver.trim(); if (!product) { setToast("Pilih produk yang akan dikeluarkan."); return; } if (!receiver) { setToast("Nama penerima wajib diisi."); return; } if (!Number.isInteger(quantity) || quantity < 1) { setToast("Jumlah barang minimal 1."); return; } const available = product.stock - product.reserved; if (quantity > available) { setToast(`Stok tersedia hanya ${fmt(Math.max(0, available))} unit.`); return; } const now = new Date(); const invoice: OutgoingInvoice = { id: `${now.getTime()}`, invoiceNo: `INV-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}-${Math.random().toString(36).slice(2,7).toUpperCase()}`, productId: product.id, sku: product.sku, name: product.name, quantity, price: product.price, receiver, createdAt: now.toISOString() }; setProducts((old) => old.map((p) => p.id === product.id ? { ...p, stock: p.stock - quantity, updatedAt: now.toISOString() } : p)); setOutgoingInvoices((old) => [invoice, ...old]); setActiveInvoice(invoice); setOutgoingForm({ productId: "", quantity: "1", receiver: "" }); setToast("Pengeluaran berhasil. Stok telah diperbarui."); }}>
+                <label>Nama produk / SKU <b>*</b><select required value={outgoingForm.productId} onChange={(e) => setOutgoingForm({ ...outgoingForm, productId: e.target.value })}><option value="">Pilih produk</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.sku}</option>)}</select></label>
+                {(() => { const selected = products.find((p) => p.id === outgoingForm.productId); return selected ? <div className="outgoing-product-preview"><div><span>SKU</span><strong>{selected.sku}</strong></div><div><span>Stok tersedia</span><strong>{fmt(Math.max(0, selected.stock - selected.reserved))} unit</strong></div><div><span>Harga satuan</span><strong>{money(selected.price)}</strong></div></div> : <div className="outgoing-product-hint">Pilih produk untuk melihat SKU, stok tersedia, dan harga satuan.</div>; })()}
+                <label>Jumlah barang <b>*</b><input type="number" min="1" step="1" required value={outgoingForm.quantity} onChange={(e) => setOutgoingForm({ ...outgoingForm, quantity: e.target.value })} onKeyDown={(e) => { if (["-", "e", "E", "."].includes(e.key)) e.preventDefault(); }}/></label>
+                <label>Nama yang menerima <b>*</b><input required value={outgoingForm.receiver} onChange={(e) => setOutgoingForm({ ...outgoingForm, receiver: e.target.value })} placeholder="Nama lengkap penerima" maxLength={120}/></label>
+                {(() => { const selected = products.find((p) => p.id === outgoingForm.productId); return <div className="outgoing-total"><span>Total nilai barang</span><strong>{money((selected?.price ?? 0) * Math.max(0, Number(outgoingForm.quantity) || 0))}</strong></div>; })()}
+                <button className="primary-btn outgoing-submit" type="submit">Buat Invoice &amp; Kurangi Stok <span>→</span></button>
+              </form>
+            </section>
+            <section className="card outgoing-history-card"><div className="card-heading"><div><h2>Riwayat invoice</h2><p>{outgoingInvoices.length} transaksi pengeluaran tersimpan</p></div></div>{outgoingInvoices.length ? <div className="outgoing-invoice-list">{outgoingInvoices.map((inv) => <div className="outgoing-invoice-row" key={inv.id}><div className="invoice-icon">INV</div><div className="invoice-row-info"><strong>{inv.invoiceNo}</strong><span>{inv.name} · {inv.quantity} unit</span><small>Penerima: {inv.receiver}</small></div><div className="invoice-row-actions"><strong>{money(inv.price * inv.quantity)}</strong><button className="secondary-btn" type="button" onClick={() => setActiveInvoice(inv)}>Lihat invoice</button></div></div>)}</div> : <div className="empty-state"><span>▤</span><strong>Belum ada pengeluaran</strong><p>Invoice akan muncul di sini setelah transaksi dibuat.</p></div>}</section>
+          </div>
+        </>}
+        {view === "sync" && <><div className="page-heading"><div><div className="eyebrow">INTEGRASI API</div><h1>Sinkronisasi API</h1><p>Hubungkan GudangSync ke API milik Anda melalui pengaturan di bawah.</p></div></div><section className="card settings-card api-config-card"><div className="card-heading"><div><h2>API kustom</h2><p>Atur endpoint REST API yang menerima atau mengirim data produk.</p></div><span className={`status-badge ${apiConfig.baseUrl ? "local" : "offline"}`}><i/>{apiConfig.baseUrl ? "Dikonfigurasi" : "Belum diatur"}</span></div><div className="api-form-grid"><label>Nama koneksi<input value={apiConfig.name} onChange={(e) => setApiConfig({ ...apiConfig, name: e.target.value })} placeholder="API Gudang Saya" /></label><label>URL dasar API<input type="url" value={apiConfig.baseUrl} onChange={(e) => setApiConfig({ ...apiConfig, baseUrl: e.target.value })} placeholder="https://api.contoh.com" autoComplete="url" /></label><label>Path endpoint produk<input value={apiConfig.productsPath} onChange={(e) => setApiConfig({ ...apiConfig, productsPath: e.target.value })} placeholder="/products" /></label><label>Header autentikasi<input value={apiConfig.authHeader} onChange={(e) => setApiConfig({ ...apiConfig, authHeader: e.target.value })} placeholder="Authorization" /></label><label>API key / token<input type="password" value={apiConfig.apiKey} onChange={(e) => setApiConfig({ ...apiConfig, apiKey: e.target.value })} placeholder="Masukkan token API" autoComplete="new-password" /></label><label>Prefix token<input value={apiConfig.authPrefix} onChange={(e) => setApiConfig({ ...apiConfig, authPrefix: e.target.value })} placeholder="Bearer " /></label></div><div className="api-help"><strong>Format API yang didukung</strong><p>Endpoint produk harus menerima GET untuk membaca produk dan POST dengan JSON {`{ products: [...] }`} untuk mengirim produk. Data masuk sebaiknya berupa array produk atau objek dengan properti <code>products</code>. Field minimum: <code>sku</code>, <code>name</code>, <code>stock</code>.</p></div><div className="settings-actions api-actions"><button className="secondary-btn" disabled={apiBusy} onClick={() => { saveApiConfig(); void runApiSync("test"); }}>{apiBusy ? "Memproses…" : "Tes koneksi"}</button><button className="secondary-btn" disabled={apiBusy} onClick={saveApiConfig}>Simpan pengaturan</button><button className="primary-btn" disabled={apiBusy} onClick={() => { saveApiConfig(); void runApiSync("pull"); }}>Ambil stok dari API</button><button className="primary-btn" disabled={apiBusy} onClick={() => { saveApiConfig(); void runApiSync("push"); }}>Kirim stok ke API</button></div>{apiStatus && <div className="api-result" role="status">{apiStatus}</div>}<p className="api-security-note">Keamanan: pengaturan saat ini disimpan di browser perangkat ini. Untuk penggunaan produksi, jangan gunakan token admin permanen di browser; gunakan token terbatas dan endpoint API melalui server yang Anda kendalikan. API pihak ketiga harus mengizinkan koneksi dari server ini.</p></section><section className="card sync-history"><div className="card-heading"><div><h2>Integrasi Shopee</h2><p>API Shopee resmi memiliki proses autentikasi dan tanda tangan request tersendiri.</p></div><a href="https://open.shopee.com/" target="_blank" rel="noreferrer">Buka Shopee Open Platform ↗</a></div><p>Endpoint API kustom di atas cocok untuk API REST Anda sendiri. Untuk Shopee, diperlukan implementasi autentikasi resmi Shopee Open Platform, bukan hanya API key biasa.</p></section></>}
+        {view === "settings" && <><div className="page-heading"><div><div className="eyebrow">PREFERENSI APLIKASI</div><h1>Pengaturan</h1><p>Atur batas stok dan pengelolaan data lokal.</p></div></div><section className="card settings-card"><div className="settings-heading"><div><h2>Tampilan aplikasi</h2><p>Pilih tampilan yang nyaman untuk siang atau malam. Pilihan tersimpan di perangkat ini.</p></div><div className="theme-switch" role="group" aria-label="Pilih tema"><button type="button" className={theme === "light" ? "selected" : ""} onClick={() => setTheme("light")} aria-pressed={theme === "light"}><span>☀</span> Light</button><button type="button" className={theme === "dark" ? "selected" : ""} onClick={() => setTheme("dark")} aria-pressed={theme === "dark"}><span>☾</span> Dark</button></div></div><div className="settings-divider"/><div className="settings-heading"><div><h2>Batas stok hampir habis</h2><p>Produk akan ditandai jika stok tersedia sama dengan atau di bawah angka ini.</p></div><input className="threshold-input" type="number" min="1" max="100000" value={threshold} onChange={(e) => setThreshold(Math.max(1, Number(e.target.value) || 1))}/></div><div className="settings-divider"/><div className="settings-heading"><div><h2>Penyimpanan data</h2><p>Data produk saat ini disimpan di penyimpanan lokal browser ini. Data belum tersimpan di server.</p></div><span className="status-badge local"><i/> Lokal</span></div><div className="settings-actions"><button className="secondary-btn" onClick={exportCsv}>↓ Cadangkan data ke CSV</button><button className="danger-btn" onClick={() => { if (window.confirm("Hapus semua produk dari penyimpanan lokal? Pastikan data sudah dicadangkan.")) { setProducts([]); setToast("Semua data produk lokal telah dihapus."); } }}>Hapus semua produk</button></div></section><section className="card settings-card"><h2>Notifikasi browser</h2><p>Fitur notifikasi perangkat memerlukan konfigurasi server dan autentikasi. Pengaturan ini tidak diperlukan untuk mengelola stok lokal.</p><button className="secondary-btn" onClick={() => setToast("Notifikasi dapat dikonfigurasi setelah autentikasi dan server tersedia.")}>Lihat status notifikasi</button></section></>}
+      </div>
+      <footer className="main-footer"><span>© 2026 GudangSync</span><span>Manajemen inventori sederhana <b>•</b> Mode lokal</span></footer>
+    </section>
+    <input ref={fileRef} className="hidden-file" type="file" accept=".csv,text/csv" onChange={importCsv}/>
+    {toast && <div className="toast" role="status"><span>✓</span>{toast}<button onClick={() => setToast("")} aria-label="Tutup notifikasi">×</button></div>}
+    {activeInvoice && <div className="modal-backdrop invoice-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setActiveInvoice(null); }}><section className="invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-title"><div className="invoice-toolbar"><span>Pratinjau invoice</span><div><button className="secondary-btn" onClick={() => window.print()}>Cetak / Simpan PDF</button><button className="close-btn" onClick={() => setActiveInvoice(null)} aria-label="Tutup invoice">×</button></div></div><article className="invoice-paper" id="invoice-print"><div className="invoice-paper-header"><div><div className="invoice-brand"><span>G</span> GudangSync</div><p>Bukti Pengeluaran Barang</p></div><div className="invoice-number"><span>NO. INVOICE</span><strong>{activeInvoice.invoiceNo}</strong><small>{dateFmt(activeInvoice.createdAt)}</small></div></div><div className="invoice-divider"/><div className="invoice-recipient"><span>DITERIMA OLEH</span><strong>{activeInvoice.receiver}</strong><small>Dokumen pengeluaran inventori</small></div><table className="invoice-table"><thead><tr><th>Nama barang</th><th>SKU</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody><tr><td>{activeInvoice.name}</td><td>{activeInvoice.sku}</td><td>{activeInvoice.quantity}</td><td>{money(activeInvoice.price)}</td><td>{money(activeInvoice.price * activeInvoice.quantity)}</td></tr></tbody></table><div className="invoice-grand-total"><span>Total nilai barang</span><strong>{money(activeInvoice.price * activeInvoice.quantity)}</strong></div><div className="invoice-signatures"><div><span>Disiapkan oleh</span><i/><small>Petugas gudang</small></div><div><span>Diterima oleh</span><i/><small>{activeInvoice.receiver}</small></div></div><div className="invoice-footnote">Invoice ini merupakan bukti pengeluaran barang yang tercatat pada GudangSync.</div></article><div className="invoice-bottom-actions"><button className="secondary-btn" onClick={() => GenCopyInvoice(activeInvoice, money, dateFmt)}>Salin detail invoice</button><button className="primary-btn" onClick={() => window.print()}>Cetak invoice / Simpan PDF</button></div></section></div>}
+    {modal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-heading"><div><div className="eyebrow">DATA INVENTORI</div><h2 id="modal-title">{editing ? "Edit produk" : "Tambah produk baru"}</h2></div><button className="close-btn" onClick={() => setModal(false)} aria-label="Tutup">×</button></div><div className="form-grid"><label>SKU <b>*</b><input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="Contoh: SKU-007" autoFocus/></label><label>Nama produk <b>*</b><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nama produk"/></label><label>Kategori<input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Kategori"/></label><label>Lokasi penyimpanan<input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Rak A-01"/></label><label>Stok fisik<input type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })}/></label><label>Stok dipesan<input type="number" min="0" step="1" value={form.reserved} onChange={(e) => setForm({ ...form, reserved: e.target.value })} onKeyDown={(e) => { if (e.key === "-" || e.key === "e" || e.key === "E") e.preventDefault(); }}/></label><label className="wide-field">Harga satuan (Rp)<input type="number" min="0" step="1" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} onKeyDown={(e) => { if (e.key === "-" || e.key === "e" || e.key === "E") e.preventDefault(); }}/></label></div><div className="modal-actions"><button className="secondary-btn" onClick={() => setModal(false)}>Batal</button><button className="primary-btn" onClick={saveProduct}>Simpan produk</button></div></section></div>}
+  </main>;
+}
+
+function GenCopyInvoice(invoice: OutgoingInvoice, moneyFormat: (value: number) => string, dateFormat: (value: string) => string) {
+  const content = `INVOICE PENGELUARAN BARANG\nNomor: ${invoice.invoiceNo}\nTanggal: ${dateFormat(invoice.createdAt)}\nPenerima: ${invoice.receiver}\nBarang: ${invoice.name}\nSKU: ${invoice.sku}\nJumlah: ${invoice.quantity}\nHarga satuan: ${moneyFormat(invoice.price)}\nTotal: ${moneyFormat(invoice.price * invoice.quantity)}`;
+  void navigator.clipboard.writeText(content);
+}
+
+function ProductTable({ products, threshold, onEdit, onDelete, compact = false }: { products: Product[]; threshold: number; onEdit: (p: Product) => void; onDelete: (p: Product) => void; compact?: boolean }) {
+  return <div className="table-scroll"><table><thead><tr><th>PRODUK</th><th>KATEGORI</th><th>STOK FISIK</th><th>STOK DIPESAN</th><th>TERSEDIA</th>{!compact && <th>HARGA</th>}<th>LOKASI</th><th>DIPERBARUI</th><th/></tr></thead><tbody>{products.map((p) => { const available = p.stock - p.reserved; const isLow = available <= threshold; return <tr key={p.id}><td><div className="product-cell"><div className="product-avatar">{p.name.slice(0, 1).toUpperCase()}</div><div><strong>{p.name}</strong><span>{p.sku}</span></div></div></td><td><span className="category-pill">{p.category}</span></td><td>{fmt(p.stock)}</td><td>{p.reserved === 0 ? "-" : fmt(p.reserved)}</td><td><span className={`stock-pill ${isLow ? "low" : "safe"}`}><i/>{fmt(available)} unit</span></td>{!compact && <td className="price-cell">{money(p.price)}</td>}<td className="location-cell">{p.location}</td><td className="date-cell">{dateFmt(p.updatedAt)}</td><td><div className="row-actions"><button onClick={() => onEdit(p)} aria-label={`Edit ${p.name}`} title="Edit produk">✎</button><button onClick={() => onDelete(p)} aria-label={`Hapus ${p.name}`} title="Hapus produk">×</button></div></td></tr>; })}</tbody></table></div>;
+}
