@@ -5,7 +5,7 @@ import { authErrorResponse, requirePermission } from "@/lib/auth";
 import { hashPassword, passwordIssue } from "@/lib/password";
 
 const patchSchema = z.object({
-  role: z.enum(["ADMIN", "STAFF", "CASHIER"]).optional(),
+  role: z.enum(["ADMIN", "STAFF"]).optional(),
   active: z.boolean().optional(),
   name: z.string().trim().min(1).max(60).optional(),
   password: z.string().max(200).optional(),
@@ -25,7 +25,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       return NextResponse.json({ ok: false, message: "Akun Owner tidak bisa diubah dari sini." }, { status: 403 });
     }
 
-    const data: { role?: "ADMIN" | "STAFF" | "CASHIER"; active?: boolean; name?: string; passwordHash?: string } = {};
+    const data: { role?: "ADMIN" | "STAFF"; active?: boolean; name?: string; passwordHash?: string } = {};
     if (parsed.data.role) data.role = parsed.data.role;
     if (typeof parsed.data.active === "boolean") data.active = parsed.data.active;
     if (parsed.data.name) data.name = parsed.data.name;

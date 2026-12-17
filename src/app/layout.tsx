@@ -8,7 +8,6 @@ import "./leaves.css";
 import "./christmas.css";
 import "./finance.css";
 import "./history.css";
-import "./pos.css";
 import "./mobile-nav.css";
 import "./qr-pocket.css";
 import "./palettes.css";

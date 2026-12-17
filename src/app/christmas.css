@@ -80,8 +80,3 @@ html[data-palette="christmas"] .content[data-view="finance"] .page-heading h1:af
 html[data-palette="christmas"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/christmas/cane-b2.webp)}
 html[data-palette="christmas"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/christmas/ginger-b.webp)}
 @media(prefers-reduced-motion:reduce){html[data-palette="christmas"] .nav-item:hover .nav-icon,html[data-palette="christmas"] .nav-item.active:after,html[data-palette="christmas"] .page-heading h1:after{animation:none}}
-<<<<<<< HEAD
-html[data-palette="christmas"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/christmas/orn-b3.webp)}
-html[data-palette="christmas"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/christmas/orn-b3.webp)}
-=======
->>>>>>> f4e60e3b8b371d00543d6ce66015912f837255e0

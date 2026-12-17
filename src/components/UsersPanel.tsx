@@ -14,8 +14,6 @@ const PERM_LABEL: Record<Permission, string> = {
   "settings:threshold": "Ubah batas stok",
   "sync:manage": "Sinkronisasi API",
   "users:manage": "Kelola pengguna",
-  "pos:sell": "Transaksi kasir",
-  "pos:void": "Diskon & batalkan transaksi",
   "finance:view": "Lihat keuangan",
   "finance:write": "Catat & koreksi keuangan",
 };
@@ -26,7 +24,7 @@ export default function UsersPanel({ onToast }: { onToast: (m: string) => void }
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", role: "STAFF" as "ADMIN" | "STAFF" | "CASHIER", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", role: "STAFF" as "ADMIN" | "STAFF", password: "" });
 
   const load = useCallback(async () => {
     try {
@@ -63,11 +61,11 @@ export default function UsersPanel({ onToast }: { onToast: (m: string) => void }
 
   return <>
     <section className="card settings-card">
-      <div className="card-heading"><div><h2>Tambah pengguna</h2><p>Owner dibuat lewat seed. Di sini hanya bisa menambah Admin, Staf, atau Kasir.</p></div></div>
+      <div className="card-heading"><div><h2>Tambah pengguna</h2><p>Owner dibuat lewat seed. Di sini hanya bisa menambah Admin atau Staf.</p></div></div>
       <form className="up-form" onSubmit={add}>
         <label>Nama<input required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nama lengkap" /></label>
         <label>Email<input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="nama@toko.com" autoComplete="off" /></label>
-        <label>Role<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as "ADMIN" | "STAFF" | "CASHIER" })}><option value="STAFF">{ROLE_META.STAFF.label}</option><option value="ADMIN">{ROLE_META.ADMIN.label}</option><option value="CASHIER">{ROLE_META.CASHIER.label}</option></select></label>
+        <label>Role<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as "ADMIN" | "STAFF" })}><option value="STAFF">{ROLE_META.STAFF.label}</option><option value="ADMIN">{ROLE_META.ADMIN.label}</option></select></label>
         <label>Password awal<input required type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Min. 8, huruf + angka" autoComplete="new-password" /></label>
         <button className="primary-btn" type="submit" disabled={busy}>＋ Tambah</button>
       </form>
@@ -80,7 +78,7 @@ export default function UsersPanel({ onToast }: { onToast: (m: string) => void }
         return <div key={u.id} className={`up-row ${u.active ? "" : "off"}`}>
           <div className="up-who"><strong>{u.name || "(tanpa nama)"}</strong><span>{u.email}</span><small>Terakhir masuk: {lastSeen(u.lastLoginAt)}</small></div>
           {locked ? <span className="role-pill role-owner">Owner</span>
-            : <select value={u.role} disabled={busy} onChange={(e) => void call(`/api/users/${u.id}`, "PATCH", { role: e.target.value }, "Role diperbarui.")} aria-label={`Role ${u.email}`}><option value="STAFF">{ROLE_META.STAFF.label}</option><option value="ADMIN">{ROLE_META.ADMIN.label}</option><option value="CASHIER">{ROLE_META.CASHIER.label}</option></select>}
+            : <select value={u.role} disabled={busy} onChange={(e) => void call(`/api/users/${u.id}`, "PATCH", { role: e.target.value }, "Role diperbarui.")} aria-label={`Role ${u.email}`}><option value="STAFF">{ROLE_META.STAFF.label}</option><option value="ADMIN">{ROLE_META.ADMIN.label}</option></select>}
           {locked ? <span /> : <span className={`status-badge ${u.active ? "local" : "offline"}`}><i />{u.active ? "Aktif" : "Nonaktif"}</span>}
           {locked ? <span /> : <div className="up-actions">
             <button className="secondary-btn" disabled={busy} onClick={() => resetPassword(u)}>Reset password</button>
@@ -92,8 +90,8 @@ export default function UsersPanel({ onToast }: { onToast: (m: string) => void }
 
     <section className="card settings-card">
       <div className="card-heading"><div><h2>Perbedaan hak akses</h2><p>Ringkasan apa yang bisa dilakukan tiap role.</p></div></div>
-      <div className="table-scroll"><table className="perm-table"><thead><tr><th>Fitur</th><th>Owner</th><th>Admin</th><th>Staf</th><th>Kasir</th></tr></thead><tbody>
-        {PERMISSIONS.map((p) => <tr key={p}><td>{PERM_LABEL[p]}</td>{(["OWNER", "ADMIN", "STAFF", "CASHIER"] as Role[]).map((r) => <td key={r} className={can(r, p) ? "perm-yes" : "perm-no"}>{can(r, p) ? "✓" : "—"}</td>)}</tr>)}
+      <div className="table-scroll"><table className="perm-table"><thead><tr><th>Fitur</th><th>Owner</th><th>Admin</th><th>Staf</th></tr></thead><tbody>
+        {PERMISSIONS.map((p) => <tr key={p}><td>{PERM_LABEL[p]}</td>{(["OWNER", "ADMIN", "STAFF"] as Role[]).map((r) => <td key={r} className={can(r, p) ? "perm-yes" : "perm-no"}>{can(r, p) ? "✓" : "—"}</td>)}</tr>)}
       </tbody></table></div>
     </section>
   </>;

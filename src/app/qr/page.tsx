@@ -5,7 +5,7 @@ import Mascot, { DEFAULT_SKIN, SKINS, type Pose } from "../../components/Mascot"
 
 type Info = { status: string; requester: { device: string; ip: string | null; at: number }; me: { name: string | null; email: string; role: string } };
 type View = "loading" | "invalid" | "ready" | "working" | "approved" | "denied" | "closed";
-const ROLE: Record<string, string> = { OWNER: "Owner", ADMIN: "Admin", STAFF: "Staf", CASHIER: "Kasir" };
+const ROLE: Record<string, string> = { OWNER: "Owner", ADMIN: "Admin", STAFF: "Staf" };
 
 function ago(ms: number) {
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));

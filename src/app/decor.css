@@ -101,5 +101,3 @@ html:is([data-palette="halloween"],[data-palette="christmas"]) .content{position
 .td-preview .vn{position:absolute;left:0;top:0;width:100%;aspect-ratio:auto;height:100%;max-height:none}
 .td-preview-label{position:absolute;right:14px;bottom:10px;font-size:11px;font-weight:800;color:var(--muted)}
 @media print{.dc{display:none}}
-html[data-palette="halloween"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/halloween/teddy-b.webp)}
-html[data-palette="halloween"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/halloween/teddy-b.webp)}
