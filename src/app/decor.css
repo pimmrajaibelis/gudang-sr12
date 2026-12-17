@@ -92,12 +92,14 @@ html[data-palette="halloween"] .content[data-view="users"] .page-heading h1:afte
 @media(prefers-reduced-motion:reduce){html[data-palette="halloween"] .nav-item:hover .nav-icon,html[data-palette="halloween"] .nav-item.active:after,html[data-palette="halloween"] .page-heading h1:after{animation:none}}
 
 /* Halloween per menu: lapisan belakang di bawah kartu (tidak menimpa karakter/teks), lapisan depan hanya jalur tipis di padding atas */
-html[data-palette="halloween"] .content{position:relative;z-index:1}
+html:is([data-palette="halloween"],[data-palette="christmas"]) .content{position:relative;z-index:1}
 .vn-hang.hb{z-index:0}
-@media(max-width:900px){html[data-palette="halloween"] .lg-leaves{display:none}html[data-palette="halloween"] .lg-vines{max-height:11vh}}
+@media(max-width:900px){html:is([data-palette="halloween"],[data-palette="christmas"]) .lg-leaves{display:none}html:is([data-palette="halloween"],[data-palette="christmas"]) .lg-vines{max-height:11vh}}
 
 /* Pratinjau di tab Tema & Dekorasi */
 .td-preview{position:relative;overflow:hidden;height:150px;border-radius:26px;background:var(--surface-soft);margin-bottom:6px}
 .td-preview .vn{position:absolute;left:0;top:0;width:100%;aspect-ratio:auto;height:100%;max-height:none}
 .td-preview-label{position:absolute;right:14px;bottom:10px;font-size:11px;font-weight:800;color:var(--muted)}
 @media print{.dc{display:none}}
+html[data-palette="halloween"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/halloween/teddy-b.webp)}
+html[data-palette="halloween"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/halloween/teddy-b.webp)}

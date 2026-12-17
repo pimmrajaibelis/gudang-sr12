@@ -1,0 +1,34 @@
+/* ===== Kasir (POS) ===== */
+.pos-tabs{margin-bottom:16px}
+.pos-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.pos-catalog,.pos-cart{padding:18px}
+.pos-cart{display:grid;gap:12px;position:sticky;top:16px}
+.pos-cart h2{margin:0;font-size:15px}
+.pos-input{width:100%;height:42px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink)}
+.pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:14px}
+.pos-item{display:flex;flex-direction:column;gap:6px;text-align:left;padding:13px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface-soft);color:var(--ink)}
+.pos-item:hover{border-color:var(--blue)}
+.pos-item:disabled{opacity:.45;cursor:not-allowed}
+.pos-item small,.pos-line small,.pos-note{color:var(--muted);font-size:11px}
+.pos-item span{margin-top:auto;font-weight:800}
+.pos-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.pos-line strong,.pos-line small{display:block}
+.pos-qty{display:flex;gap:4px;flex:none}
+.pos-qty button,.pos-qty input{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);text-align:center}
+.pos-qty input{width:52px}
+.pos-field{display:grid;gap:6px;font-size:12px;font-weight:700}
+.pos-total,.pos-change{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pos-total strong{font-size:26px}
+.pos-check{display:flex;gap:8px;font-size:12px}
+.pos-pay{min-height:46px}
+.pos-pay:disabled{opacity:.5;cursor:not-allowed}
+.pos-receipt-box{width:min(360px,100%)}
+.pos-receipt{font-size:12px;text-align:center}
+.pos-receipt div{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:6px 0}
+@media(max-width:1000px){.pos-layout{grid-template-columns:1fr}.pos-cart{position:static}}
+@media print{
+  body:has(.pos-print) *{visibility:hidden}
+  body:has(.pos-print) .pos-receipt,body:has(.pos-print) .pos-receipt *{visibility:visible;color:#000}
+  .pos-print,.pos-receipt-box{position:static!important;background:none!important;box-shadow:none!important;transform:none!important;animation:none!important}
+  .pos-receipt{position:fixed;left:0;top:0;width:72mm}
+}

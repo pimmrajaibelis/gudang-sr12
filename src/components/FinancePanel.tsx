@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Mascot from "./Mascot";
+import type { SaleDTO } from "./PosPanel";
 
 /**
  * Keuangan sederhana (PRD SR12 v0.4, bagian 3.4):
@@ -15,7 +16,7 @@ type Inv = { id: string; invoiceNo: string; name: string; quantity: number; pric
 type Kind = "in" | "out";
 type Entry = {
   id: string; kind: Kind; date: string; category: string; note: string; ref: string; amount: number;
-  source: "manual" | "invoice" | "demo"; invoiceId?: string; createdAt: string;
+  source: "manual" | "invoice" | "demo" | "pos"; invoiceId?: string; createdAt: string;
   voided?: { reason: string; at: string };
 };
 type Store = { opening: number; entries: Entry[] };
@@ -109,7 +110,7 @@ function EntryTable({ list, showKind, canWrite, onVoid }: { list: Entry[]; showK
       <td className="fin-note"><strong>{e.note || "—"}</strong>{e.ref && <small>{e.ref}</small>}{e.voided && <small className="fin-void-reason">Dibatalkan: {e.voided.reason}</small>}</td>
       <td className={`fin-amt ${e.kind}`}>{e.kind === "in" ? "+" : "-"}{money(e.amount)}</td>
       <td>{e.voided ? <span className="fin-badge void">Dibatalkan</span> : <span className="fin-badge ok"><i/>Terkonfirmasi</span>}{e.source === "demo" && <span className="fin-badge demo">Contoh</span>}</td>
-      <td><div className="row-actions">{canWrite && !e.voided && <button onClick={() => onVoid(e)} title="Batalkan catatan (wajib alasan)" aria-label="Batalkan catatan">↺</button>}</div></td>
+      <td><div className="row-actions">{canWrite && !e.voided && e.source !== "pos" && <button onClick={() => onVoid(e)} title="Batalkan catatan (wajib alasan)" aria-label="Batalkan catatan">↺</button>}</div></td>
     </tr>)}
   </tbody></table></div>;
 }
@@ -168,7 +169,17 @@ export default function FinancePanel({ invoices, canWrite, onToast }: { invoices
   }, []);
   useEffect(() => { if (loaded) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} } }, [store, loaded]);
 
-  const { entries, opening } = store;
+  /* Penjualan Kasir otomatis jadi pemasukan; dibaca dari server, tidak disimpan di browser. */
+  const [posEntries, setPosEntries] = useState<Entry[]>([]);
+  useEffect(() => {
+    fetch("/api/pos?finance=1", { cache: "no-store" }).then((res) => res.json()).then((data: { ok: boolean; sales?: SaleDTO[] }) => {
+      if (!data.ok || !data.sales) throw new Error();
+      setPosEntries(data.sales.map((s) => ({ id: s.id, kind: "in", date: strOf(Math.floor((Date.parse(s.createdAt) - new Date(s.createdAt).getTimezoneOffset() * 60000) / 86400000)), category: "Penjualan", note: `Kasir (${s.method})`, ref: s.receiptNo, amount: s.total, source: "pos", createdAt: s.createdAt, voided: s.voidedAt ? { reason: s.voidReason, at: s.voidedAt } : undefined })));
+    }).catch(() => onToast("Penjualan Kasir gagal dimuat, saldo belum lengkap."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const { opening } = store;
+  const entries = useMemo(() => [...posEntries, ...store.entries], [posEntries, store.entries]);
   const r = useMemo(() => rangeOf(period, today || todayDn()), [period, today]);
   const T = today || todayDn();
 

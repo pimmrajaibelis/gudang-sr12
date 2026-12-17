@@ -6,7 +6,7 @@
  *  ADMIN  : kelola produk, keuangan sederhana & barang keluar; TIDAK bisa hapus produk, Sinkronisasi API, kelola pengguna
  *  STAFF  : petugas gudang; lihat stok & keluarkan barang saja
  */
-export const ROLES = ["OWNER", "ADMIN", "STAFF"] as const;
+export const ROLES = ["OWNER", "ADMIN", "STAFF", "CASHIER"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const PERMISSIONS = [
@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   "settings:threshold", // ubah batas stok hampir habis
   "sync:manage", // Sinkronisasi API (token & endpoint)
   "users:manage", // kelola akun pengguna
+  "pos:sell", // proses penjualan di Kasir (POS)
+  "pos:void", // beri diskon, batalkan transaksi, lihat transaksi semua kasir
   "finance:view", // lihat halaman Keuangan (ringkasan & riwayat)
   "finance:write", // catat pemasukan/pengeluaran, konfirmasi pembayaran, koreksi
 ] as const;
@@ -27,14 +29,16 @@ const ALL: readonly Permission[] = PERMISSIONS;
 
 const MATRIX: Record<Role, readonly Permission[]> = {
   OWNER: ALL,
-  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold", "finance:view", "finance:write"],
+  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold", "pos:sell", "pos:void", "finance:view", "finance:write"],
   STAFF: ["outgoing:create"],
+  CASHIER: ["pos:sell"],
 };
 
 export const ROLE_META: Record<Role, { label: string; short: string; desc: string }> = {
   OWNER: { label: "Owner", short: "Owner", desc: "Akses penuh ke semua fitur, termasuk kelola pengguna dan API." },
   ADMIN: { label: "Admin Gudang", short: "Admin", desc: "Kelola produk dan barang keluar. Tidak bisa hapus produk, Sinkronisasi API, atau kelola pengguna." },
   STAFF: { label: "Staf Gudang", short: "Staf", desc: "Lihat stok dan keluarkan barang. Tidak bisa mengubah data produk." },
+  CASHIER: { label: "Kasir", short: "Kasir", desc: "Memproses penjualan, pembayaran, struk, dan melihat riwayat transaksinya sendiri." },
 };
 
 export function isRole(value: unknown): value is Role {
@@ -45,7 +49,7 @@ export function can(role: Role | null | undefined, permission: Permission): bool
   return !!role && MATRIX[role].includes(permission);
 }
 
-export type View = "dashboard" | "products" | "outgoing" | "history" | "finance" | "sync" | "settings" | "users";
+export type View = "dashboard" | "products" | "outgoing" | "history" | "finance" | "pos" | "sync" | "settings" | "users";
 
 const VIEW_RULE: Record<View, Permission | null> = {
   dashboard: null,
@@ -53,6 +57,7 @@ const VIEW_RULE: Record<View, Permission | null> = {
   outgoing: "outgoing:create",
   history: null, // semua role boleh melihat riwayat stok (hanya baca)
   finance: "finance:view",
+  pos: "pos:sell",
   sync: "sync:manage",
   settings: null,
   users: "users:manage",
