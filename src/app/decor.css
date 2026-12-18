@@ -94,9 +94,9 @@ html[data-palette="halloween"] .content[data-view="users"] .page-heading h1:afte
 @media(prefers-reduced-motion:reduce){html[data-palette="halloween"] .nav-item:hover .nav-icon,html[data-palette="halloween"] .nav-item.active:after,html[data-palette="halloween"] .page-heading h1:after{animation:none}}
 
 /* Halloween per menu: lapisan belakang di bawah kartu (tidak menimpa karakter/teks), lapisan depan hanya jalur tipis di padding atas */
-html:is([data-palette="halloween"],[data-palette="christmas"]) .content{position:relative;z-index:1}
+html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .content{position:relative;z-index:1}
 .vn-hang.hb{z-index:0}
-@media(max-width:900px){html:is([data-palette="halloween"],[data-palette="christmas"]) .lg-leaves{display:none}html:is([data-palette="halloween"],[data-palette="christmas"]) .lg-vines{max-height:11vh}}
+@media(max-width:900px){html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-leaves{display:none}html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-vines{max-height:11vh}}
 
 /* Pratinjau di tab Tema & Dekorasi */
 .td-preview{position:relative;overflow:hidden;height:150px;border-radius:26px;background:var(--surface-soft);margin-bottom:6px}
