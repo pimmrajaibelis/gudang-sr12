@@ -13,6 +13,7 @@ import FinancePanel from "../components/FinancePanel";
 import PosPanel from "../components/PosPanel";
 import StockHistoryPanel from "../components/StockHistoryPanel";
 import NotificationBell from "../components/NotificationBell";
+import { type MovementDTO, MOVEMENT_LABEL } from "../lib/stock-movements";
 import { can, canView, ROLE_META, type Permission, type Role, type View } from "../lib/permissions";
 
 type Product = { id: string; sku: string; name: string; category: string; stock: number; reserved: number; price: number; location: string; updatedAt: string };
@@ -307,6 +308,44 @@ export default function Home() {
   const [outgoingInvoices, setOutgoingInvoices] = useState<OutgoingInvoice[]>([]);
   const [outgoingForm, setOutgoingForm] = useState({ productId: "", quantity: "1", receiver: "" });
   const [activeInvoice, setActiveInvoice] = useState<OutgoingInvoice | null>(null);
+  const todayStr = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const EMPTY_IN = { productId: "", q: "", quantity: "", date: "", location: "", factory: "", reason: "NEW" as "NEW" | "RETURN", note: "" };
+  const [inForm, setInForm] = useState(EMPTY_IN);
+  const [inOpen, setInOpen] = useState(false);
+  const [inBusy, setInBusy] = useState(false);
+  const [inHistory, setInHistory] = useState<MovementDTO[]>([]);
+  const QUICK_QTY = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  const inProduct = products.find((p) => p.id === inForm.productId);
+  const inMatches = inForm.q.trim() ? products.filter((p) => `${p.name} ${p.sku}`.toLowerCase().includes(inForm.q.trim().toLowerCase())).slice(0, 8) : [];
+  const inQty = Math.max(0, Math.floor(Number(inForm.quantity) || 0));
+  const pickIncoming = (p: Product) => { setInForm((f) => ({ ...f, productId: p.id, q: p.name, location: p.location })); setInOpen(false); };
+  const addQty = (n: number) => setInForm((f) => ({ ...f, quantity: String(Math.min(10_000_000, (Math.floor(Number(f.quantity) || 0)) + n)) }));
+  async function refreshIncomingHistory() {
+    try {
+      const [a, b] = await Promise.all(["IN", "RETURN"].map((t) => fetch(`/api/stock-movements?type=${t}`, { cache: "no-store" }).then((r) => r.json() as Promise<{ ok: boolean; movements?: MovementDTO[] }>)));
+      const all = [...(a.movements ?? []), ...(b.movements ?? [])].filter((m) => m.type === "IN" || (m.type === "RETURN" && m.delta > 0 && /^Return/.test(m.reason)));
+      setInHistory(all.sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 30));
+    } catch { /* riwayat dimuat ulang saat halaman dibuka lagi */ }
+  }
+  useEffect(() => { if (view === "incoming") { setInForm((f) => (f.date ? f : { ...f, date: todayStr() })); void refreshIncomingHistory(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [view]);
+  async function submitIncoming() {
+    if (inBusy) return;
+    if (!inProduct) { setToast("Pilih nama barang dari daftar. Barang belum ada? Tambahkan dulu lewat Produk & Stok."); return; }
+    if (inQty < 1) { setToast("Isi jumlah stok yang masuk (minimal 1)."); return; }
+    setInBusy(true);
+    try {
+      const res = await fetch("/api/incoming", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ productId: inProduct.id, quantity: inQty, reason: inForm.reason, date: inForm.date || undefined, location: inForm.location.trim() || undefined, factory: inForm.factory.trim() || undefined, note: inForm.note.trim() || undefined }) });
+      const data = (await res.json()) as { ok: boolean; product?: Product; message?: string };
+      if (!res.ok || !data.ok || !data.product) throw new Error(data.message || "Gagal mencatat barang masuk.");
+      const saved = data.product;
+      setProducts((old) => old.map((p) => p.id === saved.id ? saved : p));
+      setInForm({ ...EMPTY_IN, date: inForm.date, reason: inForm.reason });
+      setToast(`${data.message ?? "Barang masuk dicatat"}. Stok sekarang ${fmt(saved.stock)}.`); schedulePush(); void refreshIncomingHistory();
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal mencatat barang masuk.");
+      void refreshProducts().catch(() => {});
+    } finally { setInBusy(false); }
+  }
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -330,11 +369,18 @@ export default function Home() {
   const lowStock = products.filter((p) => p.stock - p.reserved <= threshold);
   const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
   const totalValue = products.reduce((sum, p) => sum + p.stock * p.price, 0);
+  const PAGE_SIZE = 20;
+  const [sortStock, setSortStock] = useState<"none" | "most" | "least">("none");
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => { setShowAll(false); }, [query, filter, sortStock]);
   const filteredProducts = useMemo(() => products.filter((p) => {
     const matchesQuery = `${p.sku} ${p.name} ${p.category} ${p.location}`.toLowerCase().includes(query.toLowerCase());
     const matchesFilter = filter === "all" || (filter === "low" ? p.stock - p.reserved <= threshold : p.stock - p.reserved > threshold);
     return matchesQuery && matchesFilter;
   }), [products, query, filter, threshold]);
+  const sortedProducts = useMemo(() => sortStock === "none" ? filteredProducts : [...filteredProducts].sort((a, b) => (sortStock === "most" ? b.stock - a.stock : a.stock - b.stock) || a.name.localeCompare(b.name, "id")), [filteredProducts, sortStock]);
+  const visibleProducts = showAll ? sortedProducts : sortedProducts.slice(0, PAGE_SIZE);
+  const hiddenCount = sortedProducts.length - visibleProducts.length;
 
   function saveApiConfig() {
     try {
@@ -544,7 +590,7 @@ export default function Home() {
     finally { event.target.value = ""; }
   }
 
-  const navItems = ([{ id: "dashboard", label: "Ringkasan", icon: "▦" }, { id: "products", label: "Produk & Stok", icon: "▤" }, { id: "outgoing", label: "Keluarkan Barang", icon: "↗" }, { id: "history", label: "Riwayat Stok", icon: "↺" }, { id: "finance", label: "Keuangan", icon: "¤" }, { id: "pos", label: "Kasir", icon: "▣" }, { id: "sync", label: "Sinkronisasi", icon: "⇄" }, { id: "users", label: "Pengguna", icon: "☺" }] as { id: View; label: string; icon: string }[]).filter((item) => canView(role, item.id));
+  const navItems = ([{ id: "dashboard", label: "Ringkasan", icon: "▦" }, { id: "products", label: "Produk & Stok", icon: "▤" }, { id: "incoming", label: "Barang Masuk", icon: "↙" }, { id: "outgoing", label: "Keluarkan Barang", icon: "↗" }, { id: "history", label: "Riwayat Stok", icon: "↺" }, { id: "finance", label: "Keuangan", icon: "¤" }, { id: "pos", label: "Kasir", icon: "▣" }, { id: "sync", label: "Sinkronisasi", icon: "⇄" }, { id: "users", label: "Pengguna", icon: "☺" }] as { id: View; label: string; icon: string }[]).filter((item) => canView(role, item.id));
 
   const goTop = () => { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {} };
   const afterSearch = () => { setGq(""); setGOpen(false); setMSearch(false); gRef.current?.blur(); gRefM.current?.blur(); };
@@ -590,7 +636,36 @@ export default function Home() {
           <div className="dashboard-grid"><section className="card table-card"><div className="card-heading"><div><h2>Produk terbaru</h2><p>Ringkasan produk dalam inventori</p></div><button className="text-btn" onClick={() => setView("products")}>Lihat semua <span>→</span></button></div><ProductTable products={[...products].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} canEdit={allow("product:write")} canDelete={allow("product:delete")} compact/></section><section className="card low-card"><div className="card-heading"><div><h2>Perhatian stok</h2><p>Stok tersedia di bawah batas</p></div><span className="count-badge">{lowStock.length}</span></div>{lowStock.length ? <div className="low-list">{lowStock.slice(0, 5).map((p) => <div className="low-item" key={p.id}><div className="product-mini-icon">{p.name.slice(0, 1).toUpperCase()}</div><div className="low-info"><strong>{p.name}</strong><span>{p.sku}</span></div><span className="stock-warning">{fmt(p.stock - p.reserved)} unit</span></div>)}</div> : <div className="empty-state"><Mascot pose="celebrate" size={110} /><strong>Semua stok aman</strong><p>Tidak ada produk di bawah batas stok.</p></div>}<button className="secondary-btn full-btn" onClick={() => { setFilter("low"); setView("products"); }}>Periksa stok rendah <span>→</span></button></section></div>
           {(allow("data:import") || allow("data:export")) && <section className="card quick-card"><div><div className="quick-icon">⇅</div><div><h2>Kelola data inventori</h2><p>Impor dan ekspor file Excel (.xlsx) untuk memperbarui data inventori berdasarkan SKU.</p></div></div><div className="quick-actions">{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel / CSV</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div></section>}
         </>}
-        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><button className="secondary-btn sheet-btn" disabled={sheet.busy} onClick={() => void syncSheet({ force: true })} title="Samakan semua stok dengan Google Sheet sekarang">{sheet.busy ? "Menyinkron…" : "↻ Sinkron Google Sheet"}</button>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{filteredProducts.length}</strong> dari <strong>{products.length}</strong> produk</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><div className={`sheet-note ${sheet.ok === false ? "bad" : ""}`}><a href={SHEET_URL} target="_blank" rel="noreferrer">Sumber: Google Sheet</a><span>{sheet.busy ? "Menyinkron…" : sheet.ok ? `${sheet.msg} · ${sheet.writable ? "dua arah" : "sheet → web saja"} · cek otomatis tiap 15 dtk · terakhir ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(sheet.at))}` : sheet.ok === false ? `Gagal sinkron — memakai data tersimpan. ${sheet.msg}` : "Memakai data tersimpan, menunggu sinkronisasi…"}</span></div><ProductTable flash={flash} products={filteredProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} onHistory={openHistory} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}</section></>}
+        {view === "products" && <><div className="page-heading"><div><div className="eyebrow">MANAJEMEN INVENTORI</div><h1>Produk & Stok</h1><p>Kelola SKU, jumlah stok, harga, dan lokasi penyimpanan.</p></div>{allow("product:write") && <button className="primary-btn" onClick={openNew}><span>＋</span> Tambah produk</button>}</div><div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama produk, SKU, kategori..."/></div><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter stok"><option value="all">Semua stok</option><option value="low">Stok hampir habis</option><option value="safe">Stok aman</option></select><div className="stock-sort" role="group" aria-label="Urutkan stok"><button type="button" className={sortStock === "most" ? "on" : ""} aria-pressed={sortStock === "most"} onClick={() => setSortStock((v) => v === "most" ? "none" : "most")} title="Urutkan dari stok terbanyak">↑ Terbanyak</button><button type="button" className={sortStock === "least" ? "on" : ""} aria-pressed={sortStock === "least"} onClick={() => setSortStock((v) => v === "least" ? "none" : "least")} title="Urutkan dari stok terendah">↓ Terendah</button></div><button className="secondary-btn sheet-btn" disabled={sheet.busy} onClick={() => void syncSheet({ force: true })} title="Samakan semua stok dengan Google Sheet sekarang">{sheet.busy ? "Menyinkron…" : "↻ Sinkron Google Sheet"}</button>{allow("data:import") && <button className="secondary-btn" onClick={() => fileRef.current?.click()}>↑ Impor Excel</button>}{allow("data:export") && <button className="secondary-btn" onClick={() => void exportExcel()}>↓ Ekspor Excel</button>}</div><section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{visibleProducts.length}</strong> dari <strong>{sortedProducts.length}</strong> produk{sortedProducts.length !== products.length && <> (total {products.length})</>}{sortStock !== "none" && <> · urut stok {sortStock === "most" ? "terbanyak ↑" : "terendah ↓"}</>}</span><span>Stok rendah: <strong className="warning-text">{lowStock.length}</strong></span></div><div className={`sheet-note ${sheet.ok === false ? "bad" : ""}`}><a href={SHEET_URL} target="_blank" rel="noreferrer">Sumber: Google Sheet</a><span>{sheet.busy ? "Menyinkron…" : sheet.ok ? `${sheet.msg} · ${sheet.writable ? "dua arah" : "sheet → web saja"} · cek otomatis tiap 15 dtk · terakhir ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(sheet.at))}` : sheet.ok === false ? `Gagal sinkron — memakai data tersimpan. ${sheet.msg}` : "Memakai data tersimpan, menunggu sinkronisasi…"}</span></div><ProductTable flash={flash} products={visibleProducts} threshold={threshold} onEdit={openEdit} onDelete={deleteProduct} onHistory={openHistory} canEdit={allow("product:write")} canDelete={allow("product:delete")}/>{filteredProducts.length === 0 && <div className="empty-state"><strong>Produk tidak ditemukan</strong><p>Coba ubah kata kunci atau filter.</p></div>}{sortedProducts.length > PAGE_SIZE && <div className="show-all-bar">{hiddenCount > 0 ? <button type="button" className="secondary-btn" onClick={() => setShowAll(true)}>Lihat semua ({fmt(sortedProducts.length)} produk) <span>↓</span></button> : <button type="button" className="secondary-btn" onClick={() => { setShowAll(false); goTop(); }}>Tampilkan {PAGE_SIZE} saja <span>↑</span></button>}</div>}</section></>}
+        {view === "incoming" && allow("incoming:create") && <>
+          <div className="page-heading"><div><div className="eyebrow">TRANSAKSI GUDANG</div><h1>Barang Masuk</h1><p>Tambah stok barang yang sudah ada — dari pabrik (baru) atau return. Tercatat otomatis di Riwayat Stok.</p></div></div>
+          <div className="outgoing-layout">
+            <section className="card outgoing-form-card"><div className="card-heading"><div><h2>Form barang masuk</h2><p>Ketik nama barang yang sama, lalu pilih dari daftar.</p></div><span className="status-badge local"><i/> Stok otomatis</span></div>
+              <form className="outgoing-form in-form" onSubmit={(e) => { e.preventDefault(); void submitIncoming(); }}>
+                <label className="in-picker">Nama barang <b>*</b>
+                  <input value={inForm.q} autoComplete="off" placeholder="Ketik nama barang / SKU…" onChange={(e) => { setInForm({ ...inForm, q: e.target.value, productId: "" }); setInOpen(true); }} onFocus={() => setInOpen(true)} onBlur={() => window.setTimeout(() => setInOpen(false), 150)}/>
+                  {inOpen && inForm.q.trim() && !inProduct && <div className="in-list" role="listbox">{inMatches.length ? inMatches.map((p) => <button type="button" key={p.id} className="in-opt" onMouseDown={(e) => e.preventDefault()} onClick={() => pickIncoming(p)}><strong>{p.name}</strong><small>{p.sku} · stok {fmt(p.stock)} · {p.location}</small></button>) : <div className="in-none">Barang “{inForm.q.trim()}” belum ada. Tambahkan dulu di Produk &amp; Stok.</div>}</div>}
+                </label>
+                {inProduct ? <div className="outgoing-product-preview"><div><span>SKU</span><strong>{inProduct.sku}</strong></div><div><span>Stok sekarang</span><strong>{fmt(inProduct.stock)} unit</strong></div><div><span>Stok setelah masuk</span><strong className="sh-up">{fmt(inProduct.stock + inQty)} unit</strong></div></div> : <div className="outgoing-product-hint">Pilih barang untuk melihat SKU dan stok saat ini.</div>}
+                <div className="in-row">
+                  <label>Tanggal masuk<input type="date" value={inForm.date} max={todayStr()} onChange={(e) => setInForm({ ...inForm, date: e.target.value })}/></label>
+                  <label>Lokasi<input value={inForm.location} maxLength={120} placeholder="Rak A-01" onChange={(e) => setInForm({ ...inForm, location: e.target.value })}/></label>
+                </div>
+                <label>Pabrik<input value={inForm.factory} maxLength={80} placeholder="Nama pabrik / pemasok (opsional)" onChange={(e) => setInForm({ ...inForm, factory: e.target.value })}/></label>
+                <div className="in-reason"><span>Alasan <b>*</b></span><div className="seg">{([["NEW", "Barang masuk (baru)"], ["RETURN", "Return"]] as const).map(([v, t]) => <button type="button" key={v} className={inForm.reason === v ? "on" : ""} onClick={() => setInForm({ ...inForm, reason: v })}>{t}</button>)}</div></div>
+                <div className="in-qty"><span>Jumlah stok masuk <b>*</b></span>
+                  <div className="in-qty-chips">{QUICK_QTY.map((n) => <button type="button" key={n} className="in-chip" onClick={() => addQty(n)}>+{n}</button>)}</div>
+                  <div className="in-qty-box"><input type="number" min="1" step="1" inputMode="numeric" placeholder="Atau ketik jumlah di kolom ini (lebih dari 100 juga bisa)" value={inForm.quantity} onChange={(e) => setInForm({ ...inForm, quantity: e.target.value })} onKeyDown={(e) => { if (["-", "e", "E", ".", "+"].includes(e.key)) e.preventDefault(); }}/><button type="button" className="secondary-btn" onClick={() => setInForm({ ...inForm, quantity: "" })}>Reset</button></div>
+                </div>
+                <label>Catatan tambahan<input value={inForm.note} maxLength={80} placeholder="Opsional, mis. nomor surat jalan" onChange={(e) => setInForm({ ...inForm, note: e.target.value })}/></label>
+                <button className="primary-btn outgoing-submit" type="submit" disabled={inBusy}>{inBusy ? "Menyimpan…" : `Simpan barang masuk${inQty ? ` (+${fmt(inQty)})` : ""}`} <span>→</span></button>
+              </form>
+            </section>
+            <section className="card outgoing-history-card"><div className="card-heading"><div><h2>Barang masuk terbaru</h2><p>Dicatat juga di menu Riwayat Stok</p></div><button className="text-btn" type="button" onClick={() => { setHistorySku(""); setView("history"); }}>Riwayat stok <span>→</span></button></div>
+              {inHistory.length ? <div className="outgoing-invoice-list">{inHistory.map((m) => <div className="outgoing-invoice-row" key={m.id}><div className="invoice-icon in-icon">+{fmt(m.delta)}</div><div className="invoice-row-info"><strong>{m.name}</strong><span>{m.sku} · stok {fmt(m.before)} → {fmt(m.after)}</span><small>{m.reason || MOVEMENT_LABEL[m.type]}</small></div><div className="invoice-row-actions"><small>{dateFmt(m.createdAt)}</small><small>{m.userName}</small></div></div>)}</div> : <div className="empty-state"><span>▤</span><strong>Belum ada barang masuk</strong><p>Catatan barang masuk dan return akan muncul di sini.</p></div>}
+            </section>
+          </div>
+        </>}
         {view === "outgoing" && <>
           <div className="page-heading"><div><div className="eyebrow">TRANSAKSI GUDANG</div><h1>Keluarkan Barang</h1><p>Buat bukti pengeluaran barang dan kurangi stok secara otomatis.</p></div><button className="primary-btn outgoing-top-action" type="button" onClick={() => document.getElementById("outgoing-form")?.scrollIntoView({ behavior: "smooth", block: "center" })}><span>＋</span> Buat invoice</button></div>
           <div className="outgoing-layout">

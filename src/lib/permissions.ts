@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   "data:import", // impor Excel / CSV
   "data:export", // ekspor Excel / CSV
   "outgoing:create", // buat invoice pengeluaran barang
+  "incoming:create", // catat barang masuk (baru / retur) dan tambah stok
   "settings:threshold", // ubah batas stok hampir habis
   "sync:manage", // Sinkronisasi API (token & endpoint)
   "users:manage", // kelola akun pengguna
@@ -30,8 +31,8 @@ const ALL: readonly Permission[] = PERMISSIONS;
 
 const MATRIX: Record<Role, readonly Permission[]> = {
   OWNER: ALL,
-  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "settings:threshold", "finance:view", "finance:write", "pos:sell", "pos:void"],
-  STAFF: ["outgoing:create"],
+  ADMIN: ["product:write", "data:import", "data:export", "outgoing:create", "incoming:create", "settings:threshold", "finance:view", "finance:write", "pos:sell", "pos:void"],
+  STAFF: ["outgoing:create", "incoming:create"],
   CASHIER: ["pos:sell"],
 };
 
@@ -50,11 +51,12 @@ export function can(role: Role | null | undefined, permission: Permission): bool
   return !!role && MATRIX[role].includes(permission);
 }
 
-export type View = "dashboard" | "products" | "outgoing" | "history" | "finance" | "pos" | "sync" | "settings" | "users";
+export type View = "dashboard" | "products" | "incoming" | "outgoing" | "history" | "finance" | "pos" | "sync" | "settings" | "users";
 
 const VIEW_RULE: Record<View, Permission | null> = {
   dashboard: null,
   products: null,
+  incoming: "incoming:create",
   outgoing: "outgoing:create",
   history: null, // semua role boleh melihat riwayat stok (hanya baca)
   finance: "finance:view",
