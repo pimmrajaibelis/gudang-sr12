@@ -306,7 +306,8 @@ export default function Home() {
   const [historySku, setHistorySku] = useState("");
   const [form, setForm] = useState({ sku: "", name: "", category: "Umum", stock: "0", reserved: "0", price: "0", location: "Gudang utama" });
   const [outgoingInvoices, setOutgoingInvoices] = useState<OutgoingInvoice[]>([]);
-  const [outgoingForm, setOutgoingForm] = useState({ productId: "", quantity: "1", receiver: "" });
+  const [outgoingForm, setOutgoingForm] = useState({ productId: "", q: "", quantity: "", receiver: "" });
+  const [outOpen, setOutOpen] = useState(false);
   const [activeInvoice, setActiveInvoice] = useState<OutgoingInvoice | null>(null);
   const todayStr = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const EMPTY_IN = { productId: "", q: "", quantity: "", date: "", location: "", factory: "", reason: "NEW" as "NEW" | "RETURN", note: "" };
@@ -320,6 +321,13 @@ export default function Home() {
   const inQty = Math.max(0, Math.floor(Number(inForm.quantity) || 0));
   const pickIncoming = (p: Product) => { setInForm((f) => ({ ...f, productId: p.id, q: p.name, location: p.location })); setInOpen(false); };
   const addQty = (n: number) => setInForm((f) => ({ ...f, quantity: String(Math.min(10_000_000, (Math.floor(Number(f.quantity) || 0)) + n)) }));
+  // Form Keluarkan Barang: pencarian nama/SKU + tombol jumlah cepat, sama seperti Barang Masuk.
+  const outProduct = products.find((p) => p.id === outgoingForm.productId);
+  const outMatches = outgoingForm.q.trim() ? products.filter((p) => `${p.name} ${p.sku}`.toLowerCase().includes(outgoingForm.q.trim().toLowerCase())).slice(0, 8) : [];
+  const outQty = Math.max(0, Math.floor(Number(outgoingForm.quantity) || 0));
+  const outAvailable = outProduct ? Math.max(0, outProduct.stock - outProduct.reserved) : 0;
+  const pickOutgoing = (p: Product) => { setOutgoingForm((f) => ({ ...f, productId: p.id, q: p.name })); setOutOpen(false); };
+  const addOutQty = (n: number) => setOutgoingForm((f) => ({ ...f, quantity: String(Math.min(10_000_000, (Math.floor(Number(f.quantity) || 0)) + n)) }));
   async function refreshIncomingHistory() {
     try {
       const [a, b] = await Promise.all(["IN", "RETURN"].map((t) => fetch(`/api/stock-movements?type=${t}`, { cache: "no-store" }).then((r) => r.json() as Promise<{ ok: boolean; movements?: MovementDTO[] }>)));
@@ -461,7 +469,7 @@ export default function Home() {
       if (updated) setProducts((old) => old.map((p) => p.id === updated.id ? updated : p));
       setOutgoingInvoices((old) => [inv, ...old]);
       setActiveInvoice(inv);
-      setOutgoingForm({ productId: "", quantity: "1", receiver: "" });
+      setOutgoingForm({ productId: "", q: "", quantity: "", receiver: "" });
       setToast("Pengeluaran berhasil. Stok telah diperbarui."); schedulePush();
     } catch (error) {
       setToast(error instanceof Error ? error.message : "Gagal membuat pengeluaran.");
@@ -671,12 +679,18 @@ export default function Home() {
           <div className="outgoing-layout">
             <section className="card outgoing-form-card" id="outgoing-form"><div className="card-heading"><div><h2>Form pengeluaran</h2><p>Isi data barang dan penerima untuk membuat invoice.</p></div><span className="status-badge local"><i/> Stok otomatis</span></div>
               <form className="outgoing-form" onSubmit={(e) => { e.preventDefault(); const product = products.find((p) => p.id === outgoingForm.productId); const quantity = Number(outgoingForm.quantity); const receiver = outgoingForm.receiver.trim(); if (!product) { setToast("Pilih produk yang akan dikeluarkan."); return; } if (!receiver) { setToast("Nama penerima wajib diisi."); return; } if (!Number.isInteger(quantity) || quantity < 1) { setToast("Jumlah barang minimal 1."); return; } const available = product.stock - product.reserved; if (quantity > available) { setToast(`Stok tersedia hanya ${fmt(Math.max(0, available))} unit.`); return; } void createOutgoing(product, quantity, receiver); }}>
-                <label>Nama produk / SKU <b>*</b><select required value={outgoingForm.productId} onChange={(e) => setOutgoingForm({ ...outgoingForm, productId: e.target.value })}><option value="">Pilih produk</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.sku}</option>)}</select></label>
-                {(() => { const selected = products.find((p) => p.id === outgoingForm.productId); return selected ? <div className="outgoing-product-preview"><div><span>SKU</span><strong>{selected.sku}</strong></div><div><span>Stok tersedia</span><strong>{fmt(Math.max(0, selected.stock - selected.reserved))} unit</strong></div><div><span>Harga satuan</span><strong>{money(selected.price)}</strong></div></div> : <div className="outgoing-product-hint">Pilih produk untuk melihat SKU, stok tersedia, dan harga satuan.</div>; })()}
-                <label>Jumlah barang <b>*</b><input type="number" min="1" step="1" required value={outgoingForm.quantity} onChange={(e) => setOutgoingForm({ ...outgoingForm, quantity: e.target.value })} onKeyDown={(e) => { if (["-", "e", "E", "."].includes(e.key)) e.preventDefault(); }}/></label>
+                <label className="in-picker">Nama produk / SKU <b>*</b>
+                  <input value={outgoingForm.q} autoComplete="off" placeholder="Ketik nama barang / SKU…" onChange={(e) => { setOutgoingForm({ ...outgoingForm, q: e.target.value, productId: "" }); setOutOpen(true); }} onFocus={() => setOutOpen(true)} onBlur={() => window.setTimeout(() => setOutOpen(false), 150)}/>
+                  {outOpen && outgoingForm.q.trim() && !outProduct && <div className="in-list" role="listbox">{outMatches.length ? outMatches.map((p) => <button type="button" key={p.id} className="in-opt" onMouseDown={(e) => e.preventDefault()} onClick={() => pickOutgoing(p)}><strong>{p.name}</strong><small>{p.sku} · stok tersedia {fmt(Math.max(0, p.stock - p.reserved))} · {p.location}</small></button>) : <div className="in-none">Barang “{outgoingForm.q.trim()}” tidak ditemukan.</div>}</div>}
+                </label>
+                {outProduct ? <div className="outgoing-product-preview"><div><span>SKU</span><strong>{outProduct.sku}</strong></div><div><span>Stok tersedia</span><strong>{fmt(outAvailable)} unit</strong></div><div><span>Stok setelah keluar</span><strong className={outQty > outAvailable ? "sh-down" : ""}>{outQty > outAvailable ? "Melebihi stok" : `${fmt(outAvailable - outQty)} unit`}</strong></div></div> : <div className="outgoing-product-hint">Pilih produk untuk melihat SKU dan stok tersedia.</div>}
+                <div className="in-qty"><span>Jumlah barang keluar <b>*</b></span>
+                  <div className="in-qty-chips">{QUICK_QTY.map((n) => <button type="button" key={n} className="in-chip" onClick={() => addOutQty(n)}>+{n}</button>)}</div>
+                  <div className="in-qty-box"><input type="number" min="1" step="1" inputMode="numeric" placeholder="Atau ketik jumlah di kolom ini (lebih dari 100 juga bisa)" value={outgoingForm.quantity} onChange={(e) => setOutgoingForm({ ...outgoingForm, quantity: e.target.value })} onKeyDown={(e) => { if (["-", "e", "E", ".", "+"].includes(e.key)) e.preventDefault(); }}/><button type="button" className="secondary-btn" onClick={() => setOutgoingForm({ ...outgoingForm, quantity: "" })}>Reset</button></div>
+                </div>
                 <label>Nama yang menerima <b>*</b><input required value={outgoingForm.receiver} onChange={(e) => setOutgoingForm({ ...outgoingForm, receiver: e.target.value })} placeholder="Nama lengkap penerima" maxLength={120}/></label>
-                {(() => { const selected = products.find((p) => p.id === outgoingForm.productId); return <div className="outgoing-total"><span>Total nilai barang</span><strong>{money((selected?.price ?? 0) * Math.max(0, Number(outgoingForm.quantity) || 0))}</strong></div>; })()}
-                <button className="primary-btn outgoing-submit" type="submit">Buat Invoice &amp; Kurangi Stok <span>→</span></button>
+                <div className="outgoing-total"><span>Total nilai barang{outProduct ? ` · ${money(outProduct.price)} / unit` : ""}</span><strong>{money((outProduct?.price ?? 0) * outQty)}</strong></div>
+                <button className="primary-btn outgoing-submit" type="submit">{`Buat Invoice & Kurangi Stok${outQty ? ` (−${fmt(outQty)})` : ""}`} <span>→</span></button>
               </form>
             </section>
             <section className="card outgoing-history-card"><div className="card-heading"><div><h2>Riwayat invoice</h2><p>{outgoingInvoices.length} transaksi pengeluaran tersimpan</p></div></div>{outgoingInvoices.length ? <div className="outgoing-invoice-list">{outgoingInvoices.map((inv) => <div className="outgoing-invoice-row" key={inv.id}><div className="invoice-icon">INV</div><div className="invoice-row-info"><strong>{inv.invoiceNo}</strong><span>{inv.name} · {inv.quantity} unit</span><small>Penerima: {inv.receiver}</small></div><div className="invoice-row-actions"><strong>{money(inv.price * inv.quantity)}</strong><button className="secondary-btn" type="button" onClick={() => setActiveInvoice(inv)}>Lihat invoice</button></div></div>)}</div> : <div className="empty-state"><span>▤</span><strong>Belum ada pengeluaran</strong><p>Invoice akan muncul di sini setelah transaksi dibuat.</p></div>}</section>
