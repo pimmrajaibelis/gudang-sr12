@@ -75,7 +75,7 @@ const VIEW_RULE: Record<View, Permission | null> = {
 const VIEW_ACCESS: Record<Role, readonly View[]> = {
   OWNER: ["dashboard", "products", "incoming", "outgoing", "history", "finance", "pos", "sync", "settings", "users"],
   ADMIN: ["products", "outgoing", "finance", "pos", "settings"],
-  STAFF: ["dashboard", "products", "incoming", "outgoing", "history", "sync", "settings"],
+  STAFF: ["dashboard", "products", "incoming", "outgoing", "history", "settings"],
   CASHIER: ["dashboard", "products", "history", "pos", "settings"],
 };
 
