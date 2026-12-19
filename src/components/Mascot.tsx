@@ -7,7 +7,7 @@ import { createContext, CSSProperties, useContext, useEffect, useRef, useState }
  * - Lengan/properti dipisah jadi lapisan sendiri (public/mascots/<id>-<lengan>.webp) sehingga tangan ikut bergerak ekspresif.
  * - Klik: setiap karakter punya aksi khas + efek partikel sendiri.
 
- * - Maskot baru (belanja, gomilku, balerina, hijabi, tani, butcher, myers, jason, veil): satu gambar utuh (belum berlapis), jadi baru punya animasi idle saja (napas dan goyang halus), tanpa aksi klik.
+ * - Maskot baru (belanja, gomilku, balerina, hijabi, tani, butcher, myers, jason, veil, valen-*, ramadan-*): satu gambar utuh (belum berlapis), jadi baru punya animasi idle saja (napas dan goyang halus), tanpa aksi klik.
  * Badan atas dan kaki memakai gambar yang sama, dipotong di pinggang (waist) agar hanya badan atas yang bernapas.
  */
 export const SkinContext = createContext<string>("paket");
@@ -31,6 +31,11 @@ export const SKINS: Skin[] = [
   { id: "myers", label: "Michael Myers", blurb: "Diam dan mengintai", w: 439, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
   { id: "jason", label: "Jason", blurb: "Topeng hoki andalan", w: 446, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
   { id: "veil", label: "The Veil", blurb: "Bayangan berkerudung", w: 410, h: 640, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  // Maskot musiman (satu gambar utuh, hanya animasi idle). Valentine berupa adegan lengkap dengan hiasan.
+  { id: "valen-cowo", label: "Cowo Valentine", blurb: "Mawar untuk kamu", w: 720, h: 657, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "valen-cewe", label: "Cewe Valentine", blurb: "Penuh cinta", w: 720, h: 671, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "ramadan-cowo", label: "Cowo Ramadan", blurb: "Rajin mengaji", w: 450, h: 720, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
+  { id: "ramadan-cewe", label: "Cewe Ramadan", blurb: "Anggun dan ceria", w: 394, h: 720, waist: 1, anim: "nod", dur: 0, say: "", arms: [], still: true },
 ];
 export const DEFAULT_SKIN = "paket";
 const MAX_H = 622;
@@ -120,7 +125,7 @@ export default function Mascot({ pose = "wave", size = 160, className = "", skin
         style={{ width: size, height: size, flex: "0 0 auto", "--delay": `${-delay}s` } as CSSProperties}>
         <span className="mc-still-in"><span className="mc-still-sway">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="mc-still-img" src={`/mascots/${ch.id}.webp`} alt="" draggable={false} loading="lazy" style={{ height: `${bh}%` }} />
+          <img className="mc-still-img" src={`/mascots/${ch.id}.webp`} alt="" draggable={false} loading="lazy" style={{ height: `${Math.min(bh, (96 * ch.h) / ch.w)}%` }} />
         </span></span>
       </div>
     );

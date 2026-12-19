@@ -121,3 +121,5 @@ html[data-calm="on"] .mc *{animation-duration:.01ms!important;animation-iteratio
 @keyframes mc-still-idle{0%,100%{transform:rotate(-1.4deg) translateY(0)}50%{transform:rotate(1.4deg) translateY(-1.2%)}}
 /* variasi tempo supaya tiap karakter tidak bergerak serempak */
 .mc[data-ch="balerina"] .mc-still-sway{animation-duration:3.8s}.mc[data-ch="hijabi"] .mc-still-sway{animation-duration:4.4s}.mc[data-ch="belanja"] .mc-still-sway{animation-duration:5.2s}.mc[data-ch="tani"] .mc-still-sway{animation-duration:4.1s}.mc[data-ch="gomilku"] .mc-still-sway{animation-duration:4.6s}
+/* variasi tempo idle maskot musiman */
+.mc[data-ch="valen-cowo"] .mc-still-sway{animation-duration:4.2s}.mc[data-ch="valen-cewe"] .mc-still-sway{animation-duration:4.8s}.mc[data-ch="ramadan-cowo"] .mc-still-sway{animation-duration:5s}.mc[data-ch="ramadan-cewe"] .mc-still-sway{animation-duration:4.4s}
