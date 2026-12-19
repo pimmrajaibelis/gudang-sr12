@@ -1,0 +1,105 @@
+/* Hiasan per tema (komponen ThemeDecor). Tema default "kardus" tetap memakai sulur daun (leaves.css). */
+.dc .d1{fill:var(--d1)}.dc .d2{fill:var(--d2)}.dc .d3{fill:var(--d3)}.dc .d4{fill:var(--d4)}.dc .d5{fill:var(--d5)}.dc .d6{fill:var(--d6)}.dc .d7{fill:var(--d7)}
+.dc .dst{fill:none;stroke:var(--ds);stroke-width:3.6;stroke-linecap:round}
+.dc .dst.d2{stroke:var(--d2)}.dc .dst.d3{stroke:var(--d3)}
+.dc .dsw{stroke-width:4.4}.dc .dtn{stroke-width:2.2}
+.dc .dkelp{stroke:var(--dk);stroke-width:3.4}
+.dc .dbr{fill:none;stroke:var(--dbr);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.dc .dtw{stroke-width:2.6}
+.dc .dline{fill:none;stroke:#fff;stroke-opacity:.45;stroke-width:1.6;stroke-linecap:round}
+.dc .dbub{fill:var(--d6);fill-opacity:.25;stroke:var(--d3);stroke-width:1.6}
+.dc .dray{stroke:var(--d3);stroke-width:5;opacity:.8}
+.dc .lf-v{stroke:#fff;stroke-opacity:.38}
+
+html[data-palette="samudra"] .dc{--d1:#cfe3f2;--d2:#a9cbe6;--d3:#7fb0d6;--d4:#3f6fa0;--d5:#f6d8aa;--d6:#fff;--d7:#5d8fbd;--ds:#5d8fbd;--dk:#4f86b3;--dbr:#6b5a4a}
+html[data-palette="samudra"][data-theme="dark"] .dc{--d1:#2f4660;--d2:#3a5877;--d3:#4a7096;--d4:#6a9ac8;--d5:#b79a68;--d6:#cfe3f2;--d7:#4a7096;--ds:#4a7096;--dk:#5885b3}
+html[data-palette="lavender"] .dc{--d1:#e3d9f3;--d2:#c9b8e8;--d3:#a78fd6;--d4:#7a62a8;--d5:#f6cadb;--d6:#fff;--d7:#86ad94;--ds:#8f7bb8;--dbr:#6b5a4a}
+html[data-palette="lavender"][data-theme="dark"] .dc{--d1:#443a5c;--d2:#5a4b78;--d3:#8a72b8;--d4:#b39ddf;--d5:#b87f98;--d6:#e6dcf4;--d7:#4a7059;--ds:#6e5a96}
+html[data-palette="sakura"] .dc{--d1:#fbe3ea;--d2:#f6c1d1;--d3:#ec97b2;--d4:#c0587a;--d5:#fff0c9;--d6:#fff;--d7:#9bc2a6;--ds:#a07a6a;--dbr:#8a6a5a}
+html[data-palette="sakura"][data-theme="dark"] .dc{--d1:#573844;--d2:#7a4d5f;--d3:#a35f7a;--d4:#e393ad;--d5:#d8c58f;--d6:#fbeef1;--d7:#4a7059;--ds:#7a5f58;--dbr:#7a5f58}
+html[data-palette="senja"] .dc{--d1:#f7dcb8;--d2:#f4b896;--d3:#e8995f;--d4:#c4743a;--d5:#f2c75c;--d6:#fff1e3;--d7:#b9824f;--ds:#b98a5c;--dbr:#a9794c}
+html[data-palette="senja"][data-theme="dark"] .dc{--d1:#573f2c;--d2:#7a553a;--d3:#a46a3f;--d4:#e8a06a;--d5:#c9a24a;--d6:#fbefdf;--d7:#8a6a4a;--ds:#8a6a4a;--dbr:#8a6a4a}
+
+/* Halloween: sprite bergambar; hanya rantai, tali & tanah yang memakai warna tema */
+html[data-palette="halloween"] .dc{--d1:#c9aaa2;--d2:#a98884}
+html[data-palette="halloween"][data-theme="dark"] .dc{--d1:#3a2a2f;--d2:#2a1d21}
+.dc .hch{fill:#4d4448;stroke:#1c1517;stroke-width:2.6}
+.dc .hchi{fill:#1c1517;opacity:.7}
+.dc .hrope{fill:none;stroke:#2a2024;stroke-width:3;stroke-linecap:round}
+.dc .hsw{transform-box:fill-box;transform-origin:50% 0;animation:hsw 5.5s ease-in-out infinite}
+@keyframes hsw{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@media(prefers-reduced-motion:reduce){.dc .hsw{animation:none}}
+
+/* Darah prosedural: tetesan tumbuh, bulir menetes dan jatuh, riak di genangan */
+.dc .hbl{fill:url(#hbg)}
+.dc .hbh{fill:#ff8a8f;opacity:.5}
+.dc .hbs{fill:none;stroke:#ff7b80;stroke-opacity:.35;stroke-width:2.4;stroke-linecap:round}
+.dc .hbstk{stroke:#9d1119;stroke-linecap:round}
+.dc .hbrip{fill:none;stroke:#e0505a;stroke-width:1.6;opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.dc .bd-r{transform-box:fill-box;transform-origin:50% 0;animation:bd-grow var(--t,5s) ease-in-out infinite var(--dl,0s)}
+.dc .bd-b{animation:bd-bulb var(--t,5s) ease-in-out infinite var(--dl,0s)}
+.dc .bd-f{opacity:0;animation:bd-fall var(--t,5s) cubic-bezier(.5,0,.9,.6) infinite var(--dl,0s)}
+.dc .bd-d{opacity:0;animation:bd-drop 3s cubic-bezier(.5,0,.9,.6) infinite var(--dl,0s)}
+.dc .bd-rip{animation:bd-rip 3s ease-out infinite var(--dl,0s)}
+@keyframes bd-grow{0%,100%{transform:scaleY(1)}55%{transform:scaleY(var(--s,1.25))}}
+@keyframes bd-bulb{0%,100%{transform:translateY(0)}55%{transform:translateY(calc(var(--g,6) * 1px))}}
+@keyframes bd-fall{0%,54%{opacity:0;transform:translateY(0) scale(.5)}60%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(var(--fd,60px)) scale(.9)}}
+@keyframes bd-drop{0%{opacity:0;transform:translateY(var(--dh,-70px))}8%{opacity:1}38%{opacity:1;transform:translateY(0)}40%,100%{opacity:0;transform:translateY(0)}}
+@keyframes bd-rip{0%,38%{opacity:0;transform:scale(.2)}40%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.dc .bd-r,.dc .bd-b,.dc .bd-f,.dc .bd-d,.dc .bd-rip{animation:none}.dc .bd-f,.dc .bd-d{opacity:0}}
+
+/* Rantai & logam */
+.dc .hm0{stop-color:#a79da1}.dc .hm1{stop-color:#5c5357}.dc .hm2{stop-color:#2c2427}
+html[data-theme="dark"] .dc .hm0{stop-color:#cfc5c9}html[data-theme="dark"] .dc .hm1{stop-color:#8a8084}html[data-theme="dark"] .dc .hm2{stop-color:#4c4246}
+.dc .hl-o{fill:none;stroke:#130d0f;stroke-width:5.8}
+.dc .hl-m{fill:none;stroke:url(#hmet);stroke-width:3.2}
+.dc .hl-sd{fill:none;stroke:#000;stroke-opacity:.22;stroke-width:3.4}
+.dc .hl-hi{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:1.1;stroke-linecap:round}
+.dc .hl-bar{fill:url(#hmet);stroke:#130d0f;stroke-width:1.7}
+.dc .hl-sh{fill:#000;opacity:.2}
+.dc .hl-ro{fill:none;stroke:#130d0f;stroke-width:4.2}.dc .hl-rm{fill:none;stroke:url(#hmet);stroke-width:2.2}
+.dc .hl-so{fill:none;stroke:#130d0f;stroke-width:9;stroke-linecap:round}.dc .hl-sm{fill:none;stroke:url(#hmet);stroke-width:5.4;stroke-linecap:round}
+.dc .hl-body{fill:url(#hmet);stroke:#130d0f;stroke-width:3}.dc .hl-plate{fill:#000;opacity:.16}
+.dc .hl-riv{fill:#130d0f;opacity:.65}.dc .hl-key{fill:#130d0f}
+.hw-bd{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.92}
+.hw-bd svg{display:block;width:100%;height:100%}
+@media print{.hw-bd{display:none}}
+
+/* Menu spesial (Halloween): ikon sprite per menu, menu aktif berdarah, judul halaman membawa propnya */
+html[data-palette="halloween"] .nav-item .nav-icon{font-size:0;width:30px;height:30px;flex:0 0 30px;background:center/contain no-repeat;border-radius:0;filter:drop-shadow(0 2px 2px rgba(60,10,15,.35));transition:transform .25s ease}
+html[data-palette="halloween"] .nav-item[data-view="dashboard"] .nav-icon{background-image:url(/decor/halloween/mask-jason.webp)}
+html[data-palette="halloween"] .nav-item[data-view="products"] .nav-icon{background-image:url(/decor/halloween/cleaver.webp)}
+html[data-palette="halloween"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/halloween/hook.webp)}
+html[data-palette="halloween"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/halloween/eye.webp)}
+html[data-palette="halloween"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/halloween/teddy-b.webp)}
+html[data-palette="halloween"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/halloween/skull.webp)}
+html[data-palette="halloween"] .nav-item[data-view="sync"] .nav-icon{background-image:url(/decor/halloween/chain-b.webp)}
+html[data-palette="halloween"] .nav-item[data-view="users"] .nav-icon{background-image:url(/decor/halloween/head-ghost.webp)}
+html[data-palette="halloween"] .nav-item:hover .nav-icon{animation:hnav 1.1s ease-in-out infinite;transform-origin:50% 0}
+@keyframes hnav{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+html[data-palette="halloween"] .nav-item:hover{background:linear-gradient(90deg,#f0d4d1,transparent);color:var(--ink)}
+html[data-palette="halloween"] .nav-item.active{background:linear-gradient(100deg,#8d1e25,#5b1218);color:#fff5f2;box-shadow:inset 0 0 0 2px #ffffff22,0 6px 16px rgba(110,20,28,.28)}
+html[data-palette="halloween"][data-theme="dark"] .nav-item.active{background:linear-gradient(100deg,#7a1a21,#4a0f14);color:#fff5f2}
+html[data-palette="halloween"] .nav-item.active .nav-icon{transform:scale(1.08)}
+html[data-palette="halloween"] .nav-item.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:13px;pointer-events:none;transform-origin:50% 0;animation:hdrip 3.4s ease-in-out infinite;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 13' preserveAspectRatio='none'%3E%3Cpath d='M0 13V9c6 0 6 4 11 4s4-6 9-6 4 6 9 6 5-9 10-9 4 9 9 9 5-5 10-5 3 5 8 5 5-8 10-8 4 8 9 8 5-4 10-4 3 4 5 4v0z' fill='%23d7262f'/%3E%3C/svg%3E") bottom/60px 13px repeat-x}
+@keyframes hdrip{0%,100%{transform:scaleY(.75)}50%{transform:scaleY(1.25)}}
+html[data-palette="halloween"] .page-heading:not(.hero) h1:after{content:"";display:inline-block;width:46px;height:46px;margin-left:12px;vertical-align:middle;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(70,10,15,.3));animation:hnav 3.4s ease-in-out infinite;transform-origin:50% 0}
+html[data-palette="halloween"] .content[data-view="products"] .page-heading h1:after{background-image:url(/decor/halloween/cleaver.webp)}
+html[data-palette="halloween"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/halloween/hook.webp)}
+html[data-palette="halloween"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/halloween/eye.webp)}
+html[data-palette="halloween"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/halloween/teddy-b.webp)}
+html[data-palette="halloween"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/halloween/skull.webp)}
+html[data-palette="halloween"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/halloween/chain-b.webp)}
+html[data-palette="halloween"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/halloween/head-ghost.webp)}
+@media(prefers-reduced-motion:reduce){html[data-palette="halloween"] .nav-item:hover .nav-icon,html[data-palette="halloween"] .nav-item.active:after,html[data-palette="halloween"] .page-heading h1:after{animation:none}}
+
+/* Halloween per menu: lapisan belakang di bawah kartu (tidak menimpa karakter/teks), lapisan depan hanya jalur tipis di padding atas */
+html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .content{position:relative;z-index:1}
+.vn-hang.hb{z-index:0}
+@media(max-width:900px){html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-leaves{display:none}html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-vines{max-height:11vh}}
+
+/* Pratinjau di tab Tema & Dekorasi */
+.td-preview{position:relative;overflow:hidden;height:150px;border-radius:26px;background:var(--surface-soft);margin-bottom:6px}
+.td-preview .vn{position:absolute;left:0;top:0;width:100%;aspect-ratio:auto;height:100%;max-height:none}
+.td-preview-label{position:absolute;right:14px;bottom:10px;font-size:11px;font-weight:800;color:var(--muted)}
+@media print{.dc{display:none}}

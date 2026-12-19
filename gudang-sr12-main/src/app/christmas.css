@@ -1,0 +1,84 @@
+/* ========== Natal: warna elemen SVG (di bawah .dc) ========== */
+html[data-palette="christmas"] .dc{--xs1:#f1f6fc;--xs2:#c4d7ea}
+html[data-palette="christmas"][data-theme="dark"] .dc{--xs1:#dce8f3;--xs2:#8fa9bd}
+.dc .xm-g0{fill:#2f6b4a}.dc .xm-g1{fill:#3f8b5c}.dc .xm-g2{fill:#1f5a3a}
+html[data-theme="dark"] .dc .xm-g0{fill:#3c7d57}html[data-theme="dark"] .dc .xm-g1{fill:#4d9b6a}html[data-theme="dark"] .dc .xm-g2{fill:#2b6a47}
+.dc .xm-pb{fill:none;stroke:#1b4a31;stroke-linecap:round}
+.dc .xm-berry{fill:#d9303b;stroke:#8f1c24;stroke-width:.6}
+.dc .xm-orn-r{fill:#d9303b}.dc .xm-orn-g{fill:#f0b73e}
+.dc .xm-snc{fill:#fff;opacity:.9}
+.dc .xm-hl{fill:#fff;opacity:.65}
+.dc .xm-wire{fill:none;stroke:#2c4a38;stroke-linecap:round}
+html[data-theme="dark"] .dc .xm-wire{stroke:#7fb093}
+.dc .xm-sock{fill:#2b3a2f}
+.dc .xm-bulb{stroke:rgba(0,0,0,.25);stroke-width:.8}
+.dc .xm-sp{fill:#fff8d6;stroke:#f2b73a;stroke-width:1}
+.dc .xm-th{fill:none;stroke:#d8a83a;stroke-width:1.8;stroke-linecap:round}
+.dc .xm-rib{fill:none;stroke:#c8353a;stroke-width:3.4;stroke-linecap:round}
+.dc .xm-bl{fill:#d9303b;stroke:#8f1c24;stroke-width:.8}.dc .xm-bt{fill:#b52630}.dc .xm-bk{fill:#a8242b}
+.dc .xm-cap{stroke:#b9d0e8;stroke-width:1.6}
+.dc .xm-ice{fill:#e6f2fd;stroke:#a9c8e4;stroke-width:.8}
+.dc .xm-co{fill:none;stroke:#7c2326;stroke-linecap:butt}
+.dc .xm-cw{fill:none;stroke:#fff;stroke-linecap:butt}
+.dc .xm-cr{fill:none;stroke:#d9373d;stroke-linecap:butt}
+.dc .xm-flk{fill:#fff;stroke:#9fc4e6;stroke-width:.7}
+.dc .xm-rb{opacity:.95}
+.dc .xm-gold{fill:#f0c24d;opacity:.85}
+.dc .xm-shine{fill:url(#xrib);opacity:0}
+.dc .xm-sg1{stroke:#cfe0f0;stroke-width:2}
+.dc .xm-sg2{fill:var(--xs2);opacity:.9}
+.dc .xm-smoke{fill:#e9e4de;opacity:0}
+html[data-theme="dark"] .dc .xm-smoke{fill:#cfd6d2}
+
+/* ========== animasi ========== */
+.dc .xm-sw{transform-box:fill-box;transform-origin:50% 0;animation:xm-sw var(--t,4.5s) ease-in-out infinite var(--dl,0s)}
+@keyframes xm-sw{0%,100%{transform:rotate(-4.5deg)}50%{transform:rotate(4.5deg)}}
+.dc .xm-tw{transform-box:fill-box;transform-origin:center;animation:xm-tw var(--t,2.6s) ease-in-out infinite var(--dl,0s)}
+@keyframes xm-tw{0%,100%{opacity:.35;transform:scale(.55) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(30deg)}}
+.dc .xm-halo{animation:xm-halo var(--t,2.4s) ease-in-out infinite var(--dl,0s)}
+@keyframes xm-halo{0%,100%{opacity:.12}50%{opacity:1}}
+.dc .xm-fall{animation:xm-fall var(--t,12s) linear infinite var(--dl,0s)}
+@keyframes xm-fall{from{transform:translateY(-30px)}to{transform:translateY(var(--fh,900px))}}
+.dc .xm-drift{animation:xm-drift var(--t,5s) ease-in-out infinite alternate var(--dl,0s)}
+@keyframes xm-drift{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+.dc .xm-spin{transform-box:fill-box;transform-origin:center;animation:xm-spin var(--t,12s) linear infinite}
+@keyframes xm-spin{to{transform:rotate(360deg)}}
+.dc .xm-bob{animation:xm-bob 3.6s ease-in-out infinite var(--dl,0s)}
+@keyframes xm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+.dc .xm-flow{animation:xm-flow 2.4s linear infinite}
+@keyframes xm-flow{to{stroke-dashoffset:-28}}
+.dc .xm-smoke{animation:xm-smoke var(--t,4s) ease-out infinite var(--dl,0s);transform-box:fill-box;transform-origin:center}
+@keyframes xm-smoke{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.85}100%{opacity:0;transform:translate(16px,-52px) scale(1.9)}}
+.dc .xm-shine{transform-box:fill-box;animation:xm-shine var(--t,6s) ease-in-out infinite var(--dl,0s)}
+@keyframes xm-shine{0%,60%{opacity:0;transform:translateX(-30%)}75%{opacity:.35}100%{opacity:0;transform:translateX(30%)}}
+@media(prefers-reduced-motion:reduce){.dc .xm-sw,.dc .xm-tw,.dc .xm-halo,.dc .xm-fall,.dc .xm-drift,.dc .xm-spin,.dc .xm-bob,.dc .xm-flow,.dc .xm-smoke,.dc .xm-shine{transform-box:fill-box;animation:none}.dc .xm-halo{opacity:.6}.dc .xm-smoke{opacity:0}.dc .xm-fall{display:none}}
+
+/* ========== menu spesial Natal ========== */
+html[data-palette="christmas"] .nav-item .nav-icon{font-size:0;width:30px;height:30px;flex:0 0 30px;background:center/contain no-repeat;border-radius:0;filter:drop-shadow(0 2px 2px rgba(80,30,20,.28));transition:transform .25s ease}
+html[data-palette="christmas"] .nav-item[data-view="dashboard"] .nav-icon{background-image:url(/decor/christmas/santa-a1.webp)}
+html[data-palette="christmas"] .nav-item[data-view="products"] .nav-icon{background-image:url(/decor/christmas/gift-a3.webp)}
+html[data-palette="christmas"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/christmas/reindeer-b.webp)}
+html[data-palette="christmas"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/christmas/lantern-a.webp)}
+html[data-palette="christmas"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/christmas/orn-b3.webp)}
+html[data-palette="christmas"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/christmas/gifts-b.webp)}
+html[data-palette="christmas"] .nav-item[data-view="sync"] .nav-icon{background-image:url(/decor/christmas/cane-b2.webp)}
+html[data-palette="christmas"] .nav-item[data-view="users"] .nav-icon{background-image:url(/decor/christmas/ginger-b.webp)}
+html[data-palette="christmas"] .nav-item:hover .nav-icon{animation:xmnav 1s ease-in-out infinite;transform-origin:50% 0}
+@keyframes xmnav{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+html[data-palette="christmas"] .nav-item:hover{background:linear-gradient(90deg,#f8dcd8,transparent);color:var(--ink)}
+html[data-palette="christmas"] .nav-item.active{background:linear-gradient(100deg,#2f6b4a,#1f4d34);color:#fffaf0;box-shadow:inset 0 0 0 2px #ffffff26,0 6px 16px rgba(30,80,52,.3)}
+html[data-palette="christmas"][data-theme="dark"] .nav-item.active{background:linear-gradient(100deg,#3f8a5f,#2a6a46)}
+html[data-palette="christmas"] .nav-item.active .nav-icon{transform:scale(1.1)}
+/* tudung salju di atas menu aktif + tali candy cane yang bergeser di bawahnya */
+html[data-palette="christmas"] .nav-item.active:before{display:block;content:"";position:absolute;left:0;right:0;top:0;bottom:auto;width:auto;height:9px;border-radius:0;transform:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H60V3C55 3 55 8 50 8S45 4 40 4 35 9 30 9 25 5 20 5 15 8 10 8 5 3 0 3Z' fill='%23fff'/%3E%3C/svg%3E") top/44px 9px repeat-x}
+html[data-palette="christmas"] .nav-item.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(135deg,#d9373d 0 6px,#fff 6px 12px);background-size:17px 17px;animation:xmstripe 1.2s linear infinite}
+@keyframes xmstripe{to{background-position:17px 0}}
+html[data-palette="christmas"] .page-heading:not(.hero) h1:after{content:"";display:inline-block;width:46px;height:46px;margin-left:12px;vertical-align:middle;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(80,30,20,.25));animation:xmnav 3.4s ease-in-out infinite;transform-origin:50% 0}
+html[data-palette="christmas"] .content[data-view="products"] .page-heading h1:after{background-image:url(/decor/christmas/gift-a3.webp)}
+html[data-palette="christmas"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/christmas/reindeer-b.webp)}
+html[data-palette="christmas"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/christmas/lantern-a.webp)}
+html[data-palette="christmas"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/christmas/orn-b3.webp)}
+html[data-palette="christmas"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/christmas/gifts-b.webp)}
+html[data-palette="christmas"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/christmas/cane-b2.webp)}
+html[data-palette="christmas"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/christmas/ginger-b.webp)}
+@media(prefers-reduced-motion:reduce){html[data-palette="christmas"] .nav-item:hover .nav-icon,html[data-palette="christmas"] .nav-item.active:after,html[data-palette="christmas"] .page-heading h1:after{animation:none}}

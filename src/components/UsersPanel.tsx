@@ -11,6 +11,7 @@ const PERM_LABEL: Record<Permission, string> = {
   "data:import": "Impor Excel / CSV",
   "data:export": "Ekspor Excel / CSV",
   "outgoing:create": "Keluarkan barang",
+  "incoming:create": "Barang masuk",
   "settings:threshold": "Ubah batas stok",
   "sync:manage": "Sinkronisasi API",
   "users:manage": "Kelola pengguna",
@@ -18,6 +19,7 @@ const PERM_LABEL: Record<Permission, string> = {
   "finance:write": "Catat & koreksi keuangan",
   "pos:sell": "Kasir: transaksi POS & struk",
   "pos:void": "Kasir: diskon, batal & retur",
+  
 };
 
 const lastSeen = (v: string | null) => (v ? new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "Belum pernah masuk");
