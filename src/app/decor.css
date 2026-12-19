@@ -69,6 +69,7 @@ html[data-theme="dark"] .dc .hm0{stop-color:#cfc5c9}html[data-theme="dark"] .dc 
 html[data-palette="halloween"] .nav-item .nav-icon{font-size:0;width:30px;height:30px;flex:0 0 30px;background:center/contain no-repeat;border-radius:0;filter:drop-shadow(0 2px 2px rgba(60,10,15,.35));transition:transform .25s ease}
 html[data-palette="halloween"] .nav-item[data-view="dashboard"] .nav-icon{background-image:url(/decor/halloween/mask-jason.webp)}
 html[data-palette="halloween"] .nav-item[data-view="products"] .nav-icon{background-image:url(/decor/halloween/cleaver.webp)}
+html[data-palette="halloween"] .nav-item[data-view="incoming"] .nav-icon{background-image:url(/decor/halloween/claw-a.webp)}
 html[data-palette="halloween"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/halloween/hook.webp)}
 html[data-palette="halloween"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/halloween/eye.webp)}
 html[data-palette="halloween"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/halloween/teddy-b.webp)}
@@ -85,6 +86,7 @@ html[data-palette="halloween"] .nav-item.active:after{content:"";position:absolu
 @keyframes hdrip{0%,100%{transform:scaleY(.75)}50%{transform:scaleY(1.25)}}
 html[data-palette="halloween"] .page-heading:not(.hero) h1:after{content:"";display:inline-block;width:46px;height:46px;margin-left:12px;vertical-align:middle;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(70,10,15,.3));animation:hnav 3.4s ease-in-out infinite;transform-origin:50% 0}
 html[data-palette="halloween"] .content[data-view="products"] .page-heading h1:after{background-image:url(/decor/halloween/cleaver.webp)}
+html[data-palette="halloween"] .content[data-view="incoming"] .page-heading h1:after{background-image:url(/decor/halloween/claw-a.webp)}
 html[data-palette="halloween"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/halloween/hook.webp)}
 html[data-palette="halloween"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/halloween/eye.webp)}
 html[data-palette="halloween"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/halloween/teddy-b.webp)}
@@ -103,3 +105,10 @@ html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="leb
 .td-preview .vn{position:absolute;left:0;top:0;width:100%;aspect-ratio:auto;height:100%;max-height:none}
 .td-preview-label{position:absolute;right:14px;bottom:10px;font-size:11px;font-weight:800;color:var(--muted)}
 @media print{.dc{display:none}}
+
+/* Login (desktop): hiasan atas & bawah berada DI DEPAN panel supaya tidak terpotong oleh tepi panel; tidak menerima klik */
+html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-page :is(.lg-vines,.lg-leaves){z-index:6;pointer-events:none}
+/* Login desktop: sisakan ruang atas & bawah seukuran hiasan, jadi panel tidak ditabrak dan hiasan tidak terpotong */
+@media(min-width:901px){html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-page{padding-top:clamp(32px,10vw,190px);padding-bottom:clamp(32px,6.5vw,130px)}}
+/* Layar desktop pendek (halaman perlu digulir): hiasan atas ikut menggulir, hiasan dasar disembunyikan agar tidak menutupi form */
+@media(min-width:901px) and (max-height:860px){html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-page{padding-bottom:32px}html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-page .lg-vines{position:absolute}html:is([data-palette="halloween"],[data-palette="christmas"],[data-palette="lebaran"]) .lg-page .lg-leaves{display:none}}

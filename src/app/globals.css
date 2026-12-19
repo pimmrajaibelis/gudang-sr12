@@ -205,3 +205,6 @@ html[data-theme="dark"] .brand-logo,html[data-theme="dark"] .invoice-logo{filter
 .invoice-logo{display:block;height:34px;width:auto;max-width:100%}
 @media print{.invoice-logo{filter:none!important}}
 .brand-logo-wrap{flex:1 1 auto}
+
+/* Semua popup selalu di lapisan paling atas */
+.modal-backdrop{z-index:2000}

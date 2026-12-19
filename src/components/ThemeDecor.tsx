@@ -360,6 +360,7 @@ const Dang = ({ x, y0, len, n, w, d = 0, k }: { x: number; y0: number; len: numb
 const FRONT: Record<string, { b: [number, number, number]; c: [string, number][] }> = {
   dashboard: { b: [38, 30, 34], c: [["bone-a", 24], ["skull", 26], ["star-s", 22], ["skull", 24], ["bone-b", 28], ["star-s", 22], ["skull-b", 28], ["bone-a", 24]] },
   products: { b: [34, 32, 38], c: [["knife-b", 30], ["bone-b", 28], ["skull", 24], ["knife-b", 30], ["star-s", 22], ["bone-a", 24], ["knife-b", 30], ["skull", 24]] },
+  incoming: { b: [36, 30, 36], c: [["claw-a", 22], ["bone-a", 24], ["skull", 24], ["star-s", 22], ["bone-b", 28], ["skull-b", 28], ["star-s", 22], ["bone-c", 18]] },
   outgoing: { b: [38, 30, 34], c: [["star-s", 22], ["bone-a", 24], ["star-s", 22], ["skull", 24], ["bone-b", 28], ["star-s", 22], ["skull-b", 28], ["bone-a", 24]] },
   history: { b: [34, 28, 34], c: [["skull", 24], ["bone-c", 18], ["skull-b", 28], ["bone-a", 24], ["skull", 24], ["bone-c", 18], ["skull-b", 28], ["bone-a", 24]] },
   finance: { b: [36, 32, 36], c: [["star-s", 24], ["star-s", 20], ["bone-b", 28], ["star-s", 24], ["star-s", 20], ["bone-a", 24], ["star-s", 24], ["star-s", 20]] },
@@ -384,6 +385,12 @@ function halloweenBack(view: string): ReactNode {
     [[930, 46], [1060, 38], [1190, 56], [1330, 44], [1480, 60]].forEach(([x, w], i) => E(<g key={`hk${i}`} className="hsw" style={{ animationDelay: `${-i * 0.9}s` }}><Im n="hook" x={x} y={-12} w={w} c /></g>));
     E(<Dang key="cl" k="cl" x={1125} y0={34} len={26} n="cleaver" w={72} d={-1} />); E(<Dang key="kn" k="kn" x={1405} y0={34} len={22} n="knife-b" w={62} d={-2} />);
     E(<Bleed key="bl1" k="bl1" x={1100} y={150} t={3.4} dl={-0.5} />); E(<Bleed key="bl2" k="bl2" x={1388} y={118} t={4.1} dl={-1.6} />); E(<Splat key="s1" x={1262} y={104} r={20} seed={11} />); E(<Im key="s2" n="claw-a" x={1530} y={96} w={46} o={0.9} />);
+  } else if (view === "incoming") {
+    // paket masuk: cakar menjulur dari atas membawa kiriman, label berdarah, lentera
+    E(<g key="c1" className="hsw"><Im n="claw-a" x={1390} y={-70} w={96} c /></g>); E(<g key="c2" className="hsw" style={{ animationDelay: "-1.6s" }}><Im n="claw-b" x={1528} y={-64} w={74} c /></g>);
+    E(rope(1010, 20, 70, "t1")); E(rope(1120, 20, 70, "t2")); E(<Im key="tag" n="sign-paper" x={1065} y={64} w={190} c />);
+    E(<Im key="bd" n="bandaid" x={860} y={34} w={62} c />); E(<Splat key="sh" x={790} y={88} r={22} seed={27} />);
+    E(<Dang key="l1" k="l1" x={940} y0={24} len={14} n="lantern" w={34} d={-1} />); E(<Dang key="b1" k="b1" x={1260} y0={24} len={34} n="bone-c" w={26} d={-2} />);
   } else if (view === "outgoing") {
     // paket keluar: label berdarah menggantung, bandaid, killer mengintip dari atas
     E(<Im key="gh" n="head-ghost" x={1400} y={-72} w={140} c />); E(<Im key="le" n="head-leather" x={1530} y={-84} w={120} c />);
@@ -432,6 +439,10 @@ const BD: Record<string, { ch: BC[]; lock?: [number, number, number]; extra?: [s
   products: { ch: [
     { c: [-40, -20, 1640, 820, 0], at: [[400, 40, "knife-b", 74], [1180, 30, "bone-a", 60]] }, { c: [1640, -20, -40, 820, 0], at: [[400, 30, "skull", 66], [1200, 40, "cleaver", 90]] },
     { c: [-40, 790, 1640, 790, 80], at: [[300, 10, "hook", 70], [800, 10, "hook", 80], [1300, 10, "hook", 70]] }] , lock: [800, 400, 1.3] },
+  incoming: { ch: [
+    { c: [-40, 120, 1640, 150, 50], at: [[300, 40, "claw-b", 70], [760, 30, "lantern", 70], [1200, 46, "skull", 64]] },
+    { c: [-40, 770, 1640, 740, 70], at: [[360, 40, "head-leather", 110], [1000, 30, "bone-c", 42], [1380, 40, "head-ghost", 110]] },
+    { c: [1470, -20, 1470, 560, 10], at: [[1470, 0, "hook", 70]] }], lock: [800, 470, 1.5] },
   outgoing: { ch: [
     { c: [-40, 260, 800, 440, 40] }, { c: [1640, 260, 800, 440, 40] }, { c: [-40, 780, 1640, 740, 70], at: [[260, 50, "head-ghost", 110], [1120, 40, "head-leather", 110]] },
     { c: [-40, 110, 1640, 150, 50], at: [[560, 40, "bone-c", 40], [1000, 40, "skull", 60]] }], lock: [800, 470, 1.7] },

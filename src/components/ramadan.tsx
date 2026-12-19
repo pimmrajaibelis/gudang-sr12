@@ -177,7 +177,7 @@ function Skyline({ y, seed = 1, s = 1 }: { y: number; seed?: number; s?: number 
 
 /* ---------- lapisan depan: jalur tipis di padding atas ---------- */
 const FRONT: Record<string, { n: number; seq: string; sag: number }> = {
-  dashboard: { n: 30, seq: "yoyw", sag: 7 }, products: { n: 34, seq: "yyog", sag: 6 }, outgoing: { n: 28, seq: "oyoy", sag: 8 },
+  dashboard: { n: 30, seq: "yoyw", sag: 7 }, products: { n: 34, seq: "yyog", sag: 6 }, outgoing: { n: 28, seq: "oyoy", sag: 8 }, incoming: { n: 30, seq: "yowy", sag: 7 },
   history: { n: 32, seq: "wywy", sag: 6 }, finance: { n: 30, seq: "yyyw", sag: 7 }, sync: { n: 36, seq: "gyoy", sag: 5 }, users: { n: 26, seq: "ygoy", sag: 8 },
 };
 export function ramadanFront(view: string): ReactNode {
@@ -198,6 +198,11 @@ export function ramadanBack(view: string): ReactNode {
     hangs(g, [["lantern-d", 880, 0, 46], ["star-a", 990, 26, 30], ["lantern-f", 1100, 0, 40], ["star-c", 1210, 40, 26], ["lantern-e", 1330, 0, 46], ["star-a", 1440, 22, 30]]);
     E(<g key="mn" className="rm-sw" style={av({ t: 5 })}><Halo x={1548} y={g.at(1548) + 48} r={52} c="y" k="mh" /><Mi n="moon-b" x={1548} y={g.at(1548) - 4} w={64} c /></g>);
     E(<Spark key="s1" x={950} y={106} s={0.9} k="s1" />); E(<Spark key="s2" x={1450} y={100} s={0.7} a={{ d: -1 }} k="s2" />);
+  } else if (view === "incoming") {
+    const g = curve(740, 14, 1600, 18, 14, 50); E(<Rope key="g" cv={g} sz={0.75} seed={8} />);
+    hangs(g, [["lantern-d", 880, 0, 44], ["star-a", 1010, 26, 30], ["lantern-e", 1130, 0, 44], ["star-c", 1250, 38, 26], ["lantern-f", 1360, 0, 40]]);
+    E(<g key="kc" className="rm-bob"><Mi n="ket-cheer" x={1510} y={-56} w={100} c /></g>);
+    E(<Spark key="s1" x={800} y={100} s={0.9} k="s1" />); E(<Spark key="s2" x={1250} y={112} s={0.7} a={{ d: -1.2 }} k="s2" />);
   } else if (view === "outgoing") {
     E(<g key="kt" className="rm-bob"><Mi n="ketb-star" x={1390} y={-60} w={110} c /></g>); E(<g key="kl" className="rm-bob" style={av({ d: -1.2 })}><Mi n="ketb-lantern" x={1530} y={-56} w={98} c /></g>);
     E(<Dang key="tag" k="tag" x={1060} y0={8} len={30} n="sign-b" w={176} a={{ t: 5.4 }} rib />);
@@ -236,7 +241,7 @@ export function ramadanHangFull(): ReactNode {
   el.push(<Rope key="r" cv={rc} sz={1} seed={2} />);
   el.push(<Flags key="f" cv={fc} n={34} sz={0.8} seed={3} />);
   el.push(<Lights key="l" cv={lc} n={34} sz={0.8} seq="yoyw" seed={4} />);
-  ([["lantern-a", 130, 70], ["lantern-d", 380, 60], ["lantern-c", 640, 64], ["lantern-b", 960, 54], ["lantern-e", 1230, 62], ["lantern-f", 1480, 58]] as [string, number, number][]).forEach(([n, x, w], i) => el.push(<Lant key={`ln${i}`} k={`ln${i}`} n={n} x={x} y0={rc.at(x) + 4} w={w} a={{ t: 4.6 + (i % 3) * 0.6, d: -i * 0.8 }} />));
+  ([["lantern-a", 130, 54], ["lantern-d", 380, 47], ["lantern-c", 640, 50], ["lantern-b", 960, 42], ["lantern-e", 1230, 48], ["lantern-f", 1480, 45]] as [string, number, number][]).forEach(([n, x, w], i) => el.push(<Lant key={`ln${i}`} k={`ln${i}`} n={n} x={x} y0={rc.at(x) + 4} w={w} a={{ t: 4.6 + (i % 3) * 0.6, d: -i * 0.8 }} />));
   ([["star-a", 250, 40, 34], ["star-c", 520, 30, 28], ["star-e", 800, 36, 30], ["star-a", 1100, 28, 32], ["star-c", 1370, 40, 28]] as DL[]).forEach(([n, x, len, w], i) => el.push(<Dang key={`s${i}`} k={`s${i}`} x={x} y0={rc.at(x) + 6} len={len} n={n} w={w} a={{ d: -i * 0.7 }} />));
   [[190, 140], [600, 140], [1170, 150], [1560, 150]].forEach(([x, y], i) => el.push(<Spark key={`sp${i}`} x={x} y={y} s={0.8} a={{ d: -i * 0.8 }} k={`sp${i}`} />));
   return el;
@@ -328,6 +333,11 @@ const BD: Record<string, Spec[]> = {
     { k: "rope", c: [-40, 760, 1640, 760, 80], sz: 1.25, seed: 4, at: [["star-a", 300, 14, 60], ["star-c", 800, 32, 56], ["star-e", 1250, 16, 60]] },
     { k: "flags", c: [-40, -10, 1640, 840, 0], n: 40, sz: 1.1 }, { k: "flags", c: [1640, -10, -40, 840, 0], n: 40, sz: 1.1 },
     { k: "sprite", n: "window", x: 800, y: 340, w: 210, a: { t: 6 }, glow: "y" },
+  ],
+  incoming: [
+    { k: "rope", c: [-40, 130, 1640, 160, 60], sz: 1.2, seed: 8, at: [["lantern-a", 300, 0, 80], ["lantern-d", 700, 0, 80], ["lantern-e", 1100, 0, 80], ["lantern-c", 1450, 0, 80]] },
+    { k: "lights", c: [-40, 700, 1640, 690, 80], n: 38, sz: 1.4, seq: "yowy" },
+    { k: "sprite", n: "ket-cheer", x: 240, y: 740, w: 140, bob: true }, { k: "sprite", n: "dates-b", x: 1130, y: 770, w: 130 }, { k: "sprite", n: "teapot-b", x: 1330, y: 740, w: 150 },
   ],
   outgoing: [
     { k: "rope", c: [1340, -20, 1340, 940, 0], sz: 1.2, seed: 3 }, { k: "rope", c: [-40, 700, 1640, 700, 0], sz: 1.1, seed: 5 },

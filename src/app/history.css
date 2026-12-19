@@ -92,3 +92,6 @@ html[data-theme="dark"] .sh-pill.t-IN{color:#5ad6a0}html[data-theme="dark"] .sh-
 .stock-sort button:hover{background:var(--blue-soft,#eaf3ee)}
 .stock-sort button.on{background:var(--blue);color:#fff}
 .show-all-bar{display:flex;justify-content:center;padding:16px 0 4px}
+
+/* Popup detail dirender ke <body> (portal) agar selalu di layar paling atas, bukan terikat transform .sh-view */
+.sh-backdrop{z-index:2000;position:fixed;inset:0}

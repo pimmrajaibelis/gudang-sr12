@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Portal from "./Portal";
 import Mascot from "./Mascot";
 import { MOVEMENT_LABEL, MOVEMENT_TYPES, type MovementDTO } from "../lib/stock-movements";
 
@@ -9,6 +10,9 @@ import { MOVEMENT_LABEL, MOVEMENT_TYPES, type MovementDTO } from "../lib/stock-m
  * Hanya baca. Datanya dicatat otomatis oleh server di setiap jalur yang mengubah stok.
  */
 type Totals = { count: number; in: number; out: number };
+
+/** Jumlah catatan terbaru yang tampil secara bawaan; sisanya lewat tombol "Lihat semua". */
+const PREVIEW = 20;
 
 const fmt = (v: number) => new Intl.NumberFormat("id-ID").format(v);
 const whenFmt = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -24,6 +28,7 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
   const [totals, setTotals] = useState<Totals>({ count: 0, in: 0, out: 0 });
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
   const [detail, setDetail] = useState<MovementDTO | null>(null);
@@ -34,6 +39,7 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
 
   const params = useCallback(() => {
     const sp = new URLSearchParams();
+    sp.set("limit", String(PREVIEW));
     if (sku) sp.set("sku", sku);
     if (q.trim()) sp.set("q", q.trim());
     if (type) sp.set("type", type);
@@ -46,7 +52,7 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
   useEffect(() => {
     const id = ++seq.current;
     const qNow = q.trim();
-    setLoading(true); setFailed(false);
+    setLoading(true); setFailed(false); setShowAll(false);
     const t = window.setTimeout(async () => {
       try {
         const res = await fetch(`/api/stock-movements?${params().toString()}`, { cache: "no-store" });
@@ -62,18 +68,27 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
     return () => window.clearTimeout(t);
   }, [params, q, onToast]);
 
-  async function loadMore() {
-    if (!next || more) return;
+  // "Lihat semua": ambil sisa catatan per 200 baris (maks. 5.000), lalu tampilkan seluruhnya.
+  async function loadAll() {
+    if (more) return;
+    if (!next) { setShowAll(true); return; }
+    const id = seq.current;
     setMore(true);
     try {
-      const sp = params(); sp.set("cursor", next);
-      const res = await fetch(`/api/stock-movements?${sp.toString()}`, { cache: "no-store" });
-      const data = (await res.json()) as { ok: boolean; movements?: MovementDTO[]; nextCursor?: string | null; message?: string };
-      if (!res.ok || !data.ok) throw new Error(data.message || "Gagal memuat riwayat stok.");
-      setRows((old) => [...old, ...(data.movements ?? [])]); setNext(data.nextCursor ?? null);
+      let cursor: string | null = next; let acc = rows;
+      while (cursor && acc.length < 5000) {
+        const sp = params(); sp.set("cursor", cursor); sp.set("limit", "200");
+        const res = await fetch(`/api/stock-movements?${sp.toString()}`, { cache: "no-store" });
+        const data = (await res.json()) as { ok: boolean; movements?: MovementDTO[]; nextCursor?: string | null; message?: string };
+        if (id !== seq.current) return;
+        if (!res.ok || !data.ok) throw new Error(data.message || "Gagal memuat riwayat stok.");
+        acc = [...acc, ...(data.movements ?? [])]; cursor = data.nextCursor ?? null;
+      }
+      setRows(acc); setNext(cursor); setShowAll(true);
     } catch (error) { onToast(error instanceof Error ? error.message : "Gagal memuat riwayat stok."); }
     finally { setMore(false); }
   }
+  const collapse = () => { setShowAll(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   // Pencarian hanya menemukan 1 catatan → langsung tampilkan detailnya (sekali per catatan; tutup = tidak muncul lagi sampai kata kunci berubah).
   useEffect(() => {
@@ -90,6 +105,8 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
   }, [detail]);
   const openDetail = (m: MovementDTO) => { setDetail(m); setSugOpen(false); };
 
+  const visibleRows = showAll ? rows : rows.slice(0, PREVIEW);
+  const hasMore = !!next || rows.length > PREVIEW;
   const filtered = !!(sku || q.trim() || type || from || to);
   const reset = () => { onSkuChange(""); setQ(""); setType(""); setFrom(""); setTo(""); };
   const csvHref = `/api/stock-movements?${(() => { const sp = params(); sp.set("format", "csv"); return sp.toString(); })()}`;
@@ -126,7 +143,7 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
         : <>
           <div className="table-scroll"><table className={loading ? "sh-loading" : undefined}>
             <thead><tr><th>WAKTU</th><th>PRODUK</th><th>JENIS</th><th>PERUBAHAN</th><th>STOK</th><th>OLEH</th><th>KETERANGAN</th><th className="sh-act-h"></th></tr></thead>
-            <tbody>{rows.map((m) => <tr key={m.id}>
+            <tbody>{visibleRows.map((m) => <tr key={m.id}>
               <td className="date-cell">{whenFmt.format(new Date(m.createdAt))}</td>
               <td><div className="sh-prod"><strong>{m.name}</strong><button className="sh-sku" onClick={() => onSkuChange(m.sku)} title="Lihat riwayat produk ini saja">{m.sku}</button></div></td>
               <td><span className={`sh-pill t-${m.type}`}>{MOVEMENT_LABEL[m.type]}</span></td>
@@ -137,10 +154,12 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
               <td className="sh-act"><button type="button" className="sh-detail-btn" onClick={() => openDetail(m)} aria-label={`Lihat detail ${m.name}`} title="Lihat detail">Detail <i>›</i></button></td>
             </tr>)}</tbody>
           </table></div>
-          <div className="sh-foot"><span>Menampilkan <strong>{fmt(rows.length)}</strong> dari <strong>{fmt(totals.count)}</strong> catatan</span>{next && <button className="secondary-btn" onClick={() => void loadMore()} disabled={more}>{more ? "Memuat…" : "Muat lebih banyak"}</button>}</div>
+          <div className="sh-foot"><span>Menampilkan <strong>{fmt(visibleRows.length)}</strong> dari <strong>{fmt(totals.count)}</strong> catatan{!showAll && hasMore && <> · {PREVIEW} terbaru</>}</span>{hasMore && (showAll
+            ? <button className="secondary-btn" onClick={collapse}>Tampilkan {PREVIEW} terbaru saja <span>↑</span></button>
+            : <button className="secondary-btn" onClick={() => void loadAll()} disabled={more}>{more ? "Memuat…" : <>Lihat semua ({fmt(totals.count)}) <span>↓</span></>}</button>)}</div>
         </>}
     </section>
-    {detail && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) closeDetail(); }}><section className="product-modal sh-modal" role="dialog" aria-modal="true" aria-labelledby="sh-detail-title">
+    {detail && <Portal><div className="modal-backdrop sh-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) closeDetail(); }}><section className="product-modal sh-modal" role="dialog" aria-modal="true" aria-labelledby="sh-detail-title">
       <div className="modal-heading"><div><div className="eyebrow">DETAIL RIWAYAT STOK</div><h2 id="sh-detail-title">{detail.name}</h2></div><button className="close-btn" onClick={closeDetail} aria-label="Tutup">×</button></div>
       <div className="sh-d-hero"><span className={`sh-pill t-${detail.type}`}>{MOVEMENT_LABEL[detail.type]}</span><span className={`sh-d-delta ${detail.delta > 0 ? "up" : "down"}`}>{detail.delta > 0 ? "+" : "−"}{fmt(Math.abs(detail.delta))} unit</span></div>
       <dl className="sh-d-list">
@@ -153,6 +172,6 @@ export default function StockHistoryPanel({ sku, onSkuChange, canExport, onToast
         <div className="wide"><dt>KETERANGAN</dt><dd>{detail.reason || "-"}{detail.ref && <small>Ref: {detail.ref}</small>}</dd></div>
       </dl>
       <div className="modal-actions"><button className="secondary-btn" onClick={() => { onSkuChange(detail.sku); closeDetail(); }}>Riwayat produk ini</button><button className="primary-btn" onClick={closeDetail}>Tutup</button></div>
-    </section></div>}
+    </section></div></Portal>}
   </div>;
 }

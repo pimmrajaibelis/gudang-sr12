@@ -76,6 +76,7 @@ html[data-theme="dark"] .dc .rm-pf{fill:#2a7a48}html[data-theme="dark"] .dc .rm-
 html[data-palette="lebaran"] .nav-item .nav-icon{font-size:0;width:30px;height:30px;flex:0 0 30px;background:center/contain no-repeat;border-radius:0;filter:drop-shadow(0 2px 2px rgba(20,60,40,.3));transition:transform .25s ease}
 html[data-palette="lebaran"] .nav-item[data-view="dashboard"] .nav-icon{background-image:url(/decor/ramadan/mosque-b.webp)}
 html[data-palette="lebaran"] .nav-item[data-view="products"] .nav-icon{background-image:url(/decor/ramadan/dates-b.webp)}
+html[data-palette="lebaran"] .nav-item[data-view="incoming"] .nav-icon{background-image:url(/decor/ramadan/ket-cheer.webp)}
 html[data-palette="lebaran"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/ramadan/ketb-star.webp)}
 html[data-palette="lebaran"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/ramadan/lantern-a.webp)}
 html[data-palette="lebaran"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/ramadan/star-a.webp)}
@@ -94,6 +95,7 @@ html[data-palette="lebaran"] .nav-item.active:after{content:"";position:absolute
 @keyframes rmstripe{to{background-position:17px 0}}
 html[data-palette="lebaran"] .page-heading:not(.hero) h1:after{content:"";display:inline-block;width:46px;height:46px;margin-left:12px;vertical-align:middle;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(20,60,40,.25));animation:rmnav 3.4s ease-in-out infinite;transform-origin:50% 0}
 html[data-palette="lebaran"] .content[data-view="products"] .page-heading h1:after{background-image:url(/decor/ramadan/dates-b.webp)}
+html[data-palette="lebaran"] .content[data-view="incoming"] .page-heading h1:after{background-image:url(/decor/ramadan/ket-cheer.webp)}
 html[data-palette="lebaran"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/ramadan/ketb-star.webp)}
 html[data-palette="lebaran"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/ramadan/lantern-a.webp)}
 html[data-palette="lebaran"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/ramadan/star-a.webp)}

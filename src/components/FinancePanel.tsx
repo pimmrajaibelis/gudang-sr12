@@ -1,5 +1,6 @@
 "use client";
 
+import Portal from "./Portal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Mascot from "./Mascot";
 
@@ -332,7 +333,7 @@ export default function FinancePanel({ invoices, canWrite, onToast }: { invoices
       <section className="card full-table-card"><div className="table-summary"><span>Menampilkan <strong>{historyList.length}</strong> dari <strong>{entries.length}</strong> catatan</span><span>Masuk <strong className="fin-pos">{money(sum(historyList, "in", -1e9, 1e9))}</strong> · Keluar <strong className="fin-neg">{money(sum(historyList, "out", -1e9, 1e9))}</strong></span></div><EntryTable list={historyList} showKind canWrite={canWrite} onVoid={askVoid} /></section></>}
     </div>
 
-    {form.open && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setForm({ ...form, open: false }); }}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="fin-title">
+    {form.open && <Portal><div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setForm({ ...form, open: false }); }}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="fin-title">
       <div className="modal-heading"><div><div className="eyebrow">KEUANGAN</div><h2 id="fin-title">{form.kind === "in" ? "Catat pemasukan" : "Catat pengeluaran"}</h2></div><button className="close-btn" onClick={() => setForm({ ...form, open: false })} aria-label="Tutup">×</button></div>
       <div className="seg fin-kind-seg"><button className={form.kind === "in" ? "on" : ""} onClick={() => setForm({ ...form, kind: "in", category: IN_CATS[0] })}>↓ Pemasukan</button><button className={form.kind === "out" ? "on" : ""} onClick={() => setForm({ ...form, kind: "out", category: OUT_CATS[0] })}>↑ Pengeluaran</button></div>
       <div className="form-grid">
@@ -343,13 +344,13 @@ export default function FinancePanel({ invoices, canWrite, onToast }: { invoices
         <label className="wide-field">Bukti / referensi (opsional)<input value={form.ref} onChange={(e) => setForm({ ...form, ref: e.target.value })} placeholder="No. nota, transfer, atau invoice" maxLength={80}/></label>
       </div>
       <p className="fin-form-hint">{form.kind === "in" ? "Catat hanya uang yang benar-benar sudah diterima." : "Catat hanya pembayaran yang benar-benar sudah dilakukan. Pembelian yang belum dibayar bukan pengeluaran kas."}</p>
-      <div className="modal-actions"><button className="secondary-btn" onClick={() => setForm({ ...form, open: false })}>Batal</button><button className="primary-btn" onClick={saveForm}>Simpan</button></div></section></div>}
+      <div className="modal-actions"><button className="secondary-btn" onClick={() => setForm({ ...form, open: false })}>Batal</button><button className="primary-btn" onClick={saveForm}>Simpan</button></div></section></div></Portal>}
 
-    {voiding && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setVoiding(null); }}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="void-title">
+    {voiding && <Portal><div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setVoiding(null); }}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="void-title">
       <div className="modal-heading"><div><div className="eyebrow">KOREKSI CATATAN</div><h2 id="void-title">Batalkan catatan?</h2></div><button className="close-btn" onClick={() => setVoiding(null)} aria-label="Tutup">×</button></div>
       <p className="fin-void-info"><strong>{voiding.category}</strong> · {voiding.kind === "in" ? "+" : "-"}{money(voiding.amount)}<br/>{voiding.note}</p>
       <div className="form-grid"><label className="wide-field">Alasan pembatalan <b>*</b><input value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="Contoh: Salah input nominal" maxLength={140} autoFocus/></label></div>
       <p className="fin-form-hint">Catatan tidak dihapus. Statusnya menjadi Dibatalkan, tidak dihitung ke saldo, dan alasannya tetap terlihat di riwayat.</p>
-      <div className="modal-actions"><button className="secondary-btn" onClick={() => setVoiding(null)}>Kembali</button><button className="danger-btn" onClick={doVoid}>Batalkan catatan</button></div></section></div>}
+      <div className="modal-actions"><button className="secondary-btn" onClick={() => setVoiding(null)}>Kembali</button><button className="danger-btn" onClick={doVoid}>Batalkan catatan</button></div></section></div></Portal>}
   </>;
 }

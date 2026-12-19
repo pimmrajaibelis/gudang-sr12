@@ -205,7 +205,7 @@ const Ribbon = ({ x, y, w, h, k, dl = 0 }: { x: number; y: number; w: number; h:
 
 /* ---------- lapisan depan: jalur tipis di padding atas ---------- */
 const FRONT: Record<string, { cap: [number, number, number]; seq: string }> = {
-  dashboard: { cap: [22, 14, 20], seq: "rygb" }, products: { cap: [20, 14, 26], seq: "ryry" }, outgoing: { cap: [26, 14, 18], seq: "ygyw" },
+  dashboard: { cap: [22, 14, 20], seq: "rygb" }, products: { cap: [20, 14, 26], seq: "ryry" }, outgoing: { cap: [26, 14, 18], seq: "ygyw" }, incoming: { cap: [24, 14, 20], seq: "gwgr" },
   history: { cap: [20, 12, 20], seq: "wbwb" }, finance: { cap: [22, 15, 22], seq: "yryg" }, sync: { cap: [18, 14, 18], seq: "rgrg" }, users: { cap: [24, 14, 24], seq: "rgby" },
 };
 export function xmasFront(view: string): ReactNode {
@@ -224,6 +224,11 @@ export function xmasBack(view: string): ReactNode {
     ([["stocking-a", 880, 20, 52], ["stocking-b", 1100, 38, 48], ["stocking-a", 1330, 26, 52], ["cane-b2", 990, 14, 30], ["cane-b2", 1230, 16, 30]] as [string, number, number, number][]).forEach(([n, x, len, w], i) => E(<Dang key={`d${i}`} k={`d${i}`} x={x} y0={g.at(x) + 4} len={len} n={n} w={w} a={{ d: -i * 0.8 }} />));
     E(<g key="bb" className="xm-sw" style={av({ t: 3.6 })}><Xi n="bowbell-b2" x={1530} y={g.at(1530) - 6} w={70} c /></g>);
     E(<Spark key="s1" x={950} y={104} s={0.9} k="s1" />); E(<Spark key="s2" x={1450} y={100} s={0.7} a={{ d: -1 }} k="s2" />);
+  } else if (view === "incoming") {
+    const g = curve(740, 14, 1600, 18, 14, 50); E(<Pine key="g" cv={g} sz={0.8} seed={6} />);
+    ([["gift-a1", 880, 30, 46], ["stocking-b", 1030, 22, 46], ["gift-a3", 1180, 40, 48], ["stocking-a", 1330, 26, 50]] as [string, number, number, number][]).forEach(([n, x, len, w], i) => E(<Dang key={`d${i}`} k={`d${i}`} x={x} y0={g.at(x) + 4} len={len} n={n} w={w} a={{ d: -i * 0.8 }} />));
+    E(<g key="sa" className="xm-bob"><Xi n="santa-b3" x={1500} y={-60} w={128} c /></g>);
+    E(<Spark key="s1" x={800} y={100} s={0.9} k="s1" />); E(<Spark key="s2" x={1260} y={110} s={0.7} a={{ d: -1.2 }} k="s2" />);
   } else if (view === "outgoing") {
     E(<g key="sa" className="xm-bob"><Xi n="santa-b2" x={1380} y={-66} w={140} c /></g>); E(<g key="re" className="xm-bob" style={av({ d: -1.2 })}><Xi n="reindeer-b" x={1525} y={-62} w={92} c /></g>);
     E(<Dang key="tag" k="tag" x={1060} y0={8} len={30} n="sign-b" w={170} a={{ t: 5.2 }} rib />); E(<Dang key="g1" k="g1" x={850} y0={8} len={40} n="gift-a2" w={44} a={{ d: -1 }} />); E(<Dang key="g2" k="g2" x={1260} y0={8} len={26} n="gift-a1" w={50} a={{ d: -2 }} />);
@@ -307,6 +312,12 @@ const BD: Record<string, Spec[]> = {
     { k: "pine", c: [-40, 760, 1640, 760, 80], sz: 1.25, seed: 4, at: [[300, 14, "gift-a2", 78], [800, 32, "canebow-a", 80], [1250, 16, "gift-a3", 80]] },
     { k: "candy", c: [-40, -10, 1640, 840, 0], sz: 1.1 }, { k: "candy", c: [1640, -10, -40, 840, 0], sz: 1.1 },
     { k: "sprite", n: "wreath-b", x: 800, y: 380, w: 190, a: { t: 6 } },
+  ],
+  incoming: [
+    { k: "pine", c: [-40, 130, 1640, 160, 60], sz: 1.2, seed: 6, at: [[300, 60, "gift-a1", 80], [700, 40, "stocking-b", 82], [1100, 60, "gift-a3", 82], [1450, 40, "stocking-a", 88]] },
+    { k: "lights", c: [-40, 700, 1640, 690, 80], n: 38, sz: 1.4, seq: "gwgr" },
+    { k: "ribbon", x: 1360, y: -10, w: 80, h: 940 },
+    { k: "sprite", n: "santa-b3", x: 1480, y: 640, w: 210, bob: true }, { k: "sprite", n: "gifts-b", x: 230, y: 760, w: 260 }, { k: "sprite", n: "snow-b2", x: 800, y: 800, w: 300 },
   ],
   outgoing: [
     { k: "ribbon", x: 1330, y: -10, w: 90, h: 940 }, { k: "ribbon", x: -10, y: 690, w: 1620, h: 80 },

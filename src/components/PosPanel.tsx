@@ -1,5 +1,6 @@
 "use client";
 
+import Portal from "./Portal";
 import { useEffect, useRef, useState } from "react";
 import type { ProductDTO } from "../lib/products";
 import type { ShiftDTO } from "../lib/pos-shift";
@@ -227,7 +228,7 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
       </tbody></table></div>{shiftHistory.length === 0 && <p className="pos-note">Belum ada shift yang ditutup.</p>}</section>
     </div>}
 
-    {receipt && <div className="modal-backdrop pos-print"><section className="product-modal pos-receipt-box" role="dialog" aria-modal="true" aria-label="Struk">
+    {receipt && <Portal><div className="modal-backdrop pos-print"><section className="product-modal pos-receipt-box" role="dialog" aria-modal="true" aria-label="Struk">
       <div className="pos-receipt">
         <h3>SR12 Distributor</h3><p>{receipt.receiptNo}<br />{when(receipt.createdAt)}<br />Kasir: {receipt.cashierName}</p>
         {receipt.voidedAt && <p><b>DIBATALKAN</b></p>}
@@ -240,9 +241,9 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
         <p>Terima kasih</p>
       </div>
       <div className="modal-actions"><button className="secondary-btn" onClick={() => setReceipt(null)}>Tutup</button><button className="primary-btn" onClick={() => window.print()}>Cetak / simpan PDF</button></div>
-    </section></div>}
+    </section></div></Portal>}
 
-    {retSale && <div className="modal-backdrop"><section className="product-modal pos-return-box" role="dialog" aria-modal="true" aria-label="Retur">
+    {retSale && <Portal><div className="modal-backdrop"><section className="product-modal pos-return-box" role="dialog" aria-modal="true" aria-label="Retur">
       <h2>Retur {retSale.receiptNo}</h2><p className="pos-note">Pilih barang yang dikembalikan pelanggan. Barang layak jual masuk lagi ke stok; barang rusak tidak.</p>
       {retSale.items.map((i) => { const max = left(retSale, i.id, i.quantity); const n = retQty[i.id] ?? 0; return <div className="pos-ret-line" key={i.id}>
         <div><strong>{i.name}</strong><small>{money(i.price)} · dibeli {i.quantity}, sisa bisa diretur {max}</small></div>
@@ -256,12 +257,12 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
       <div className="pos-total"><span>Uang dikembalikan</span><strong>{money(retRefund)}</strong></div>
       {retSale.discount > 0 && <p className="pos-note">Diskon transaksi asal sudah dihitung proporsional.</p>}
       <div className="modal-actions"><button className="secondary-btn" onClick={() => setRetSale(null)}>Kembali</button><button className="primary-btn" disabled={busy || retLines.length === 0 || retReason.trim().length < 3} onClick={() => void doReturn()}>{busy ? "Menyimpan…" : "Simpan retur"}</button></div>
-    </section></div>}
+    </section></div></Portal>}
 
-    {voiding && <div className="modal-backdrop"><section className="product-modal" role="dialog" aria-modal="true">
+    {voiding && <Portal><div className="modal-backdrop"><section className="product-modal" role="dialog" aria-modal="true">
       <h2>Batalkan {voiding.receiptNo}?</h2><p>Stok barang akan dikembalikan. Uang pelanggan {money(voiding.total)} perlu dikembalikan.</p>
       <label className="pos-field">Alasan<input className="pos-input" value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} /></label>
       <div className="modal-actions"><button className="secondary-btn" onClick={() => setVoiding(null)}>Kembali</button><button className="danger-btn" disabled={busy || reason.trim().length < 3} onClick={() => void doVoid()}>Batalkan transaksi</button></div>
-    </section></div>}
+    </section></div></Portal>}
   </>;
 }

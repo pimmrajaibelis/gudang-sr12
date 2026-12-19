@@ -11,7 +11,7 @@ const schema = z.object({
   remember: z.boolean().optional().default(false),
 });
 
-
+// Pembatas percobaan login sederhana (di memori proses; cukup untuk satu server).
 const attempts = new Map<string, { count: number; until: number }>();
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
