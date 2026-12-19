@@ -1,0 +1,87 @@
+/* ========== Valentine: warna elemen SVG (di bawah .dc) ========== */
+.dc{--vk:#e8798f}
+html[data-theme="dark"] .dc{--vk:#c9607a}
+.dc .vl-h1{fill:#e0314f;stroke:#a81a37;stroke-width:.8}
+.dc .vl-h2{fill:#ff7b96;stroke:#d94a68;stroke-width:.8}
+.dc .vl-h3{fill:#ffb3c3;stroke:#e9809a;stroke-width:.8}
+.dc .vl-h4{fill:#fff0e4;stroke:#e9a3b2;stroke-width:.8}
+.dc .vl-hl{fill:#fff;opacity:.7}
+.dc .vl-sp{fill:#fff3c4;stroke:#f2b73a;stroke-width:1}
+.dc .vl-th{fill:none;stroke:#d9788e;stroke-width:1.5;stroke-linecap:round}
+.dc .vl-rib{fill:none;stroke:#e0314f;stroke-width:3;stroke-linecap:round}
+.dc .vl-rbd{fill:none;stroke:#b3162f;stroke-linecap:round;stroke-linejoin:round}
+.dc .vl-rbl{fill:none;stroke:url(#vgrib);stroke-linecap:round;stroke-linejoin:round}
+.dc .vl-rsh{fill:none;stroke:#fff;stroke-linecap:round;opacity:.5}
+.dc .vl-rb2{fill:#ff5f7e;stroke:#b3162f;stroke-width:.8;stroke-linejoin:round}
+.dc .vl-rb3{fill:#fff0e4;stroke:#d9788e;stroke-width:.8;stroke-linejoin:round}
+.dc .vl-knot{fill:#e0314f;stroke:#b3162f;stroke-width:.6}
+.dc .vl-wire{fill:none;stroke:#d6a05a;stroke-linecap:round}
+html[data-theme="dark"] .dc .vl-wire{stroke:#e8c27e}
+.dc .vl-sock{fill:#7a5530}
+.dc .vl-bulb{stroke:rgba(90,20,40,.3);stroke-width:.8}
+.dc .vl-cl{fill:#fff;stroke:#f6c3cf;stroke-width:1.5}
+html[data-theme="dark"] .dc .vl-cl{fill:#6e4150;stroke:#8d5565}
+.dc .vl-lace{fill:#fff7f1;stroke:#f2a6b8;stroke-width:1.4}
+html[data-theme="dark"] .dc .vl-lace{fill:#5a3340;stroke:#b86a82}
+.dc .vl-lh{fill:#f27a95}
+.dc .vl-hl1{fill:#bfe3c4;stroke:#dff3e2;stroke-width:2}
+.dc .vl-hl2{fill:#ffd9e2;opacity:.9}
+html[data-theme="dark"] .dc .vl-hl1{fill:#3a6a4c;stroke:#4f8a64}
+html[data-theme="dark"] .dc .vl-hl2{fill:#5a2f3f}
+.dc .vl-bhl{fill:#ffc9d6;opacity:.35}
+html[data-theme="dark"] .dc .vl-bhl{fill:#c9607a;opacity:.16}
+
+/* ========== animasi ========== */
+.dc .vl-sw{transform-box:fill-box;transform-origin:50% 0;animation:vl-sw var(--t,4.5s) ease-in-out infinite var(--dl,0s)}
+@keyframes vl-sw{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.dc .vl-flut{transform-box:fill-box;transform-origin:50% 0;animation:vl-flut var(--t,3s) ease-in-out infinite var(--dl,0s)}
+@keyframes vl-flut{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.dc .vl-tw{transform-box:fill-box;transform-origin:center;animation:vl-tw var(--t,2.6s) ease-in-out infinite var(--dl,0s)}
+@keyframes vl-tw{0%,100%{opacity:.4;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+.dc .vl-halo{animation:vl-halo var(--t,2.8s) ease-in-out infinite var(--dl,0s)}
+@keyframes vl-halo{0%,100%{opacity:.25}35%{opacity:1}60%{opacity:.7}}
+.dc .vl-beat{transform-box:fill-box;transform-origin:center;animation:vl-beat var(--t,1.6s) ease-in-out infinite var(--dl,0s)}
+@keyframes vl-beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.22)}28%{transform:scale(.96)}}
+.dc .vl-rise{animation:vl-rise var(--t,16s) linear infinite var(--dl,0s)}
+@keyframes vl-rise{from{transform:translateY(var(--fh,900px))}to{transform:translateY(-30px)}}
+.dc .vl-drift{animation:vl-drift var(--t,5s) ease-in-out infinite alternate var(--dl,0s)}
+@keyframes vl-drift{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+.dc .vl-bob{animation:vl-bob 3.6s ease-in-out infinite var(--dl,0s)}
+@keyframes vl-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+.dc .vl-flow{animation:vl-flow 3.4s linear infinite}
+@keyframes vl-flow{to{stroke-dashoffset:-26}}
+.dc .vl-cloud{animation:vl-cloud var(--t,160s) linear infinite var(--dl,0s)}
+@keyframes vl-cloud{from{transform:translateX(0)}to{transform:translateX(var(--cw,1900px))}}
+@media(prefers-reduced-motion:reduce){.dc .vl-sw,.dc .vl-flut,.dc .vl-tw,.dc .vl-halo,.dc .vl-beat,.dc .vl-rise,.dc .vl-drift,.dc .vl-bob,.dc .vl-flow,.dc .vl-cloud{transform-box:fill-box;animation:none}.dc .vl-halo{opacity:.6}.dc .vl-rise{display:none}}
+
+/* ========== menu spesial Valentine ========== */
+html[data-palette="valentine"] .nav-item .nav-icon{font-size:0;width:30px;height:30px;flex:0 0 30px;background:center/contain no-repeat;border-radius:0;filter:drop-shadow(0 2px 2px rgba(120,20,50,.3));transition:transform .25s ease}
+html[data-palette="valentine"] .nav-item[data-view="dashboard"] .nav-icon{background-image:url(/decor/valentine/b-bear.webp)}
+html[data-palette="valentine"] .nav-item[data-view="products"] .nav-icon{background-image:url(/decor/valentine/a-gift.webp)}
+html[data-palette="valentine"] .nav-item[data-view="incoming"] .nav-icon{background-image:url(/decor/valentine/a-envelope.webp)}
+html[data-palette="valentine"] .nav-item[data-view="outgoing"] .nav-icon{background-image:url(/decor/valentine/b-heartbox.webp)}
+html[data-palette="valentine"] .nav-item[data-view="history"] .nav-icon{background-image:url(/decor/valentine/b-dome.webp)}
+html[data-palette="valentine"] .nav-item[data-view="finance"] .nav-icon{background-image:url(/decor/valentine/b-goldheart.webp)}
+html[data-palette="valentine"] .nav-item[data-view="pos"] .nav-icon{background-image:url(/decor/valentine/c-bag.webp)}
+html[data-palette="valentine"] .nav-item[data-view="sync"] .nav-icon{background-image:url(/decor/valentine/c-rings.webp)}
+html[data-palette="valentine"] .nav-item[data-view="users"] .nav-icon{background-image:url(/decor/valentine/b-bunny.webp)}
+html[data-palette="valentine"] .nav-item:hover .nav-icon{animation:vlnav 1s ease-in-out infinite;transform-origin:50% 0}
+@keyframes vlnav{0%,100%{transform:rotate(-10deg) scale(1.04)}50%{transform:rotate(10deg) scale(1.1)}}
+html[data-palette="valentine"] .nav-item:hover{background:linear-gradient(90deg,#ffe0e7,transparent);color:var(--ink)}
+html[data-palette="valentine"] .nav-item.active{background:linear-gradient(100deg,#d8294a,#a8183a);color:#fff7f3;box-shadow:inset 0 0 0 2px #ffffff30,0 6px 16px rgba(170,25,60,.3)}
+html[data-palette="valentine"][data-theme="dark"] .nav-item.active{background:linear-gradient(100deg,#c23a5a,#8f2a45)}
+html[data-palette="valentine"] .nav-item.active .nav-icon{transform:scale(1.1)}
+/* renda berhias hati di atas menu aktif + tali permen merah muda yang bergeser di bawahnya */
+html[data-palette="valentine"] .nav-item.active:before{display:block;content:"";position:absolute;left:0;right:0;top:0;bottom:auto;width:auto;height:9px;border-radius:0;transform:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 9' preserveAspectRatio='none'%3E%3Cpath d='M0 0H12A6 6 0 0 1 0 0Z' fill='%23fff7f1'/%3E%3Cpath d='M12 0H24A6 6 0 0 1 12 0Z' fill='%23ffc2cf'/%3E%3C/svg%3E") top/24px 9px repeat-x}
+html[data-palette="valentine"] .nav-item.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(135deg,#ffc2cf 0 6px,#fff7f1 6px 12px);background-size:17px 17px;animation:vlstripe 1.4s linear infinite}
+@keyframes vlstripe{to{background-position:17px 0}}
+html[data-palette="valentine"] .page-heading:not(.hero) h1:after{content:"";display:inline-block;width:46px;height:46px;margin-left:12px;vertical-align:middle;background:center/contain no-repeat;filter:drop-shadow(0 3px 3px rgba(120,20,50,.25));animation:vlnav 3.4s ease-in-out infinite;transform-origin:50% 0}
+html[data-palette="valentine"] .content[data-view="products"] .page-heading h1:after{background-image:url(/decor/valentine/a-gift.webp)}
+html[data-palette="valentine"] .content[data-view="incoming"] .page-heading h1:after{background-image:url(/decor/valentine/a-envelope.webp)}
+html[data-palette="valentine"] .content[data-view="outgoing"] .page-heading h1:after{background-image:url(/decor/valentine/b-heartbox.webp)}
+html[data-palette="valentine"] .content[data-view="history"] .page-heading h1:after{background-image:url(/decor/valentine/b-dome.webp)}
+html[data-palette="valentine"] .content[data-view="finance"] .page-heading h1:after{background-image:url(/decor/valentine/b-goldheart.webp)}
+html[data-palette="valentine"] .content[data-view="pos"] .page-heading h1:after{background-image:url(/decor/valentine/c-bag.webp)}
+html[data-palette="valentine"] .content[data-view="sync"] .page-heading h1:after{background-image:url(/decor/valentine/c-rings.webp)}
+html[data-palette="valentine"] .content[data-view="users"] .page-heading h1:after{background-image:url(/decor/valentine/b-bunny.webp)}
+@media(prefers-reduced-motion:reduce){html[data-palette="valentine"] .nav-item:hover .nav-icon,html[data-palette="valentine"] .nav-item.active:after,html[data-palette="valentine"] .page-heading h1:after{animation:none}}

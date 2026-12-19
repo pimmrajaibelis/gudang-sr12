@@ -33,7 +33,8 @@ export async function GET(request: Request) {
 const bodySchema = z.object({
   clientRef: z.string().min(8).max(64),
   method: z.enum(["Tunai", "Transfer", "QRIS"], { error: "Pilih metode pembayaran." }),
-  discount: z.number().int("Diskon harus bilangan bulat.").min(0, "Diskon tidak boleh negatif."),
+  // Diskon dalam PERSEN (boleh desimal, mis. 2,5). Nilai rupiahnya selalu dihitung di server.
+  discountPercent: z.number({ error: "Diskon harus berupa angka." }).min(0, "Diskon tidak boleh negatif.").max(100, "Diskon maksimal 100%.").default(0),
   paid: z.number().min(0),
   items: z.array(z.object({ productId: z.string().min(1).max(191), quantity: z.number().int().min(1, "Jumlah minimal 1.").max(100_000) })).min(1, "Keranjang masih kosong.").max(100),
 });
@@ -44,8 +45,9 @@ export async function POST(request: Request) {
     const user = await requirePermission("pos:sell");
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return fail(firstIssue(parsed.error));
-    const { clientRef, method, discount, paid, items } = parsed.data;
-    if (discount > 0 && !can(user.role, "pos:void")) return fail("Diskon hanya bisa diberikan Owner atau Admin.", 403);
+    const { clientRef, method, discountPercent, paid, items } = parsed.data;
+    const percent = Math.round(discountPercent * 100) / 100; // maksimal 2 angka di belakang koma
+    if (percent > 0 && !can(user.role, "pos:void")) return fail("Diskon hanya bisa diberikan Owner atau Admin.", 403);
 
     const existing = await prisma.sale.findUnique({ where: { clientRef }, include: { items: true } });
     if (existing) {
@@ -74,7 +76,7 @@ export async function POST(request: Request) {
         products.push(p);
       }
       const subtotal = lines.reduce((t, l) => t + l.price * l.quantity, 0);
-      if (discount > subtotal) throw new HttpError(400, "Diskon melebihi subtotal.");
+      const discount = Math.min(subtotal, Math.round((subtotal * percent) / 100)); // dibulatkan ke rupiah
       const total = subtotal - discount;
       if (method === "Tunai" && paid < total) throw new HttpError(400, "Uang diterima masih kurang.");
       const sale = await tx.sale.create({

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { apiError, fail } from "@/lib/api-helpers";
 import { isMovementType, MOVEMENT_LABEL, toMovementDTO } from "@/lib/stock-movements";
 
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const sp = new URL(request.url).searchParams;
     const csv = sp.get("format") === "csv";
-    if (csv) await requirePermission("data:export"); else await requireUser();
+    if (csv) await requirePermission("data:export"); else await requirePermission("history:view");
 
     const where: Prisma.StockMovementWhereInput = {};
     const sku = sp.get("sku")?.trim();

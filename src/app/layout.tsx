@@ -7,6 +7,7 @@ import "./mascot.css";
 import "./leaves.css";
 import "./christmas.css";
 import "./ramadan.css";
+import "./valentine.css";
 import "./finance.css";
 import "./pos.css";
 import "./history.css";

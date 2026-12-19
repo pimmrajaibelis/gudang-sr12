@@ -19,6 +19,7 @@ const PERM_LABEL: Record<Permission, string> = {
   "finance:write": "Catat & koreksi keuangan",
   "pos:sell": "Kasir: transaksi POS & struk",
   "pos:void": "Kasir: diskon, batal & retur",
+  "history:view": "Lihat riwayat stok",
   
 };
 

@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { f, Leaf, rng, useClientOnly } from "./leafkit";
+import { ValentineBackdrop, ValentineDefs, valentineBack, valentineBase, valentineFront, valentineHangFull } from "./valentine";
 import { RamadanBackdrop, RamadanDefs, ramadanBack, ramadanBase, ramadanFront, ramadanHangFull } from "./ramadan";
 import { ChristmasBackdrop, XmasDefs, xmasBack, xmasBase, xmasFront, xmasHangFull } from "./christmas";
 
@@ -11,6 +12,7 @@ import { ChristmasBackdrop, XmasDefs, xmasBack, xmasBase, xmasFront, xmasHangFul
  *  - lavender: untaian bunga lavender dan kilau bintang
  *  - sakura  : ranting dengan bunga sakura dan kelopak berguguran
  *  - senja   : lampion dan bendera segitiga, matahari terbenam
+ *  - valentine: pita satin bersimpul, bendera hati berkibar, hati melayang, renda; dasar: lengkungan mawar, jembatan, lampu jalan, sepeda
  *  - ramadan: tali arabesque emas-zamrud, bendera pennant berkibar, lentera menyala, bulan & bintang; dasar: masjid, kurma, bedug, ketupat
  *  - christmas: lampu kelap-kelip, garland pinus, lonceng, salju turun; dasar: pohon, boneka salju, rumah jahe
  *  - halloween: tetesan darah, rantai bertabur charm (topeng, tengkorak, pisau), kait & lentera; dasar: kuburan, boneka, genangan darah
@@ -19,9 +21,9 @@ import { ChristmasBackdrop, XmasDefs, xmasBack, xmasBase, xmasFront, xmasHangFul
 type Pt = [number, number];
 export type DecorPalette = string;
 /** Tema yang sudah punya hiasan sendiri; tema lain memakai sulur daun (yang warnanya mengikuti tema). */
-export const OWN_DECOR = ["samudra", "lavender", "sakura", "senja", "halloween", "christmas", "lebaran"];
+export const OWN_DECOR = ["samudra", "lavender", "sakura", "senja", "halloween", "christmas", "lebaran", "valentine"];
 /** Tema musiman: dekor per menu (lapisan depan/belakang) + latar di belakang UI. */
-export const SEASONAL = ["halloween", "christmas", "lebaran"];
+export const SEASONAL = ["halloween", "christmas", "lebaran", "valentine"];
 export const isSeasonal = (palette: string) => SEASONAL.includes(palette);
 export const hasOwnDecor = (palette: string) => OWN_DECOR.includes(palette);
 
@@ -153,6 +155,8 @@ function hangContent(palette: string): ReactNode {
         tip={(e) => <g><Blossom x={e[0]} y={e[1] + 6} s={len > 100 ? 13 : 9} rot={r() * 72} />{len > 100 && <Blossom x={e[0] - 14} y={e[1] - 22} s={9} rot={r() * 72} c1="d1" />}</g>} />);
     });
     for (let i = 0; i < 12; i++) el.push(<Petal key={`p${i}`} x={60 + r() * 1480} y={50 + r() * 190} s={4 + r() * 2.5} a={r() * 180} cls={["d2", "d1", "d3"][i % 3]} />);
+  } else if (palette === "valentine") {
+    return valentineHangFull();
   } else if (palette === "lebaran") {
     return ramadanHangFull();
   } else if (palette === "christmas") {
@@ -485,7 +489,8 @@ export function HangDecor({ palette, className = "", view, layer }: { palette: D
       {palette === "halloween" && <BloodDefs />}
       {palette === "christmas" && <XmasDefs />}
       {palette === "lebaran" && <RamadanDefs />}
-      {palette === "lebaran" && layer ? (layer === "front" ? ramadanFront(view ?? "dashboard") : ramadanBack(view ?? "dashboard")) : palette === "christmas" && layer ? (layer === "front" ? xmasFront(view ?? "dashboard") : xmasBack(view ?? "dashboard")) : palette === "halloween" && layer ? halloweenHang(view ?? "dashboard", layer) : hangContent(palette)}
+      {palette === "valentine" && <ValentineDefs />}
+      {palette === "valentine" && layer ? (layer === "front" ? valentineFront(view ?? "dashboard") : valentineBack(view ?? "dashboard")) : palette === "lebaran" && layer ? (layer === "front" ? ramadanFront(view ?? "dashboard") : ramadanBack(view ?? "dashboard")) : palette === "christmas" && layer ? (layer === "front" ? xmasFront(view ?? "dashboard") : xmasBack(view ?? "dashboard")) : palette === "halloween" && layer ? halloweenHang(view ?? "dashboard", layer) : hangContent(palette)}
     </svg>
   );
 }
@@ -518,6 +523,8 @@ function baseContent(palette: string): ReactNode {
         tip={(e) => <g><Blossom x={e[0]} y={e[1] - 4} s={12} rot={r() * 72} /><Blossom x={e[0] + 16} y={e[1] + 26} s={9} rot={r() * 72} c1="d1" /><Leaf x={e[0] - 8} y={e[1] + 40} a={-50} len={14} wid={4} cls="d7" /></g>} />);
     }
     for (let i = 0; i < 22; i++) el.push(<Petal key={`p${i}`} x={30 + r() * 1540} y={20 + r() * 210} s={4 + r() * 3} a={r() * 180} cls={["d2", "d1", "d3"][i % 3]} />);
+  } else if (palette === "valentine") {
+    return valentineBase();
   } else if (palette === "lebaran") {
     return ramadanBase();
   } else if (palette === "christmas") {
@@ -557,6 +564,7 @@ export function BaseDecor({ palette, className = "" }: { palette: DecorPalette; 
       {palette === "halloween" && <BloodDefs />}
       {palette === "christmas" && <XmasDefs />}
       {palette === "lebaran" && <RamadanDefs />}
+      {palette === "valentine" && <ValentineDefs />}
       {baseContent(palette)}
     </svg>
   );
@@ -564,5 +572,5 @@ export function BaseDecor({ palette, className = "" }: { palette: DecorPalette; 
 
 /** Latar rantai / garland di belakang UI untuk tema musiman. */
 export function SeasonBackdrop({ palette, view }: { palette: string; view: string }) {
-  return palette === "lebaran" ? <RamadanBackdrop view={view} /> : palette === "christmas" ? <ChristmasBackdrop view={view} /> : palette === "halloween" ? <HalloweenBackdrop view={view} /> : null;
+  return palette === "valentine" ? <ValentineBackdrop view={view} /> : palette === "lebaran" ? <RamadanBackdrop view={view} /> : palette === "christmas" ? <ChristmasBackdrop view={view} /> : palette === "halloween" ? <HalloweenBackdrop view={view} /> : null;
 }

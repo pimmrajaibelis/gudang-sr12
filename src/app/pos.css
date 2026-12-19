@@ -25,6 +25,22 @@
 .pos-receipt-box{width:min(360px,100%)}
 .pos-receipt{font-size:12px;text-align:center}
 .pos-receipt div{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:6px 0}
+.pos-pct{position:relative}
+.pos-pct .pos-input{padding-right:34px}
+.pos-pct>span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:800;pointer-events:none}
+.pos-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pos-chip{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--surface-soft);overflow:hidden}
+.pos-chip button{border:0;background:transparent;color:var(--ink);font-weight:800;font-size:12px;padding:6px 11px;cursor:pointer}
+.pos-chip:hover{border-color:var(--blue)}
+.pos-chip.on{background:var(--mint);border-color:var(--mint)}
+html[data-theme="dark"] .pos-chip.on{background:var(--blue-soft)}
+.pos-chip .pos-chip-x{padding:6px 9px 6px 0;color:var(--muted)}
+.pos-chip-clear{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 4px}
+.pos-chip-add{display:flex;gap:6px}
+.pos-chip-add .pos-input{height:36px;font-size:12px}
+.pos-chip-add .secondary-btn{white-space:nowrap;padding:0 12px}
+.pos-disc-line{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.pos-disc-line strong{color:var(--ink)}
 @media(max-width:1000px){.pos-layout{grid-template-columns:1fr}.pos-cart{position:static}}
 @media print{
   body:has(.pos-print) *{visibility:hidden}

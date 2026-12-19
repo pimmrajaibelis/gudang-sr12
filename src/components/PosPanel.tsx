@@ -18,6 +18,9 @@ export type ReturnDTO = {
 type Condition = "LAYAK" | "RUSAK";
 type Method = "Tunai" | "Transfer" | "QRIS";
 
+const PRESET_PCT = [1, 2, 5, 10, 15, 20, 25]; // tombol cepat bawaan
+const PRESET_KEY = "gudangsync-pos-diskon-cepat";
+const pctText = (n: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(n);
 const money = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 const when = (s: string) => new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(s));
 const sumQty = (list: ReturnDTO[], itemId: string) => list.reduce((t, r) => t + r.items.reduce((u, i) => u + (i.saleItemId === itemId ? i.quantity : 0), 0), 0);
@@ -29,7 +32,9 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [method, setMethod] = useState<Method>("Tunai");
   const [paid, setPaid] = useState("");
-  const [discount, setDiscount] = useState("");
+  const [discount, setDiscount] = useState(""); // dalam persen
+  const [customPct, setCustomPct] = useState<number[]>([]); // tombol cepat tambahan (disimpan di perangkat ini)
+  const [newPct, setNewPct] = useState("");
   const [received, setReceived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sales, setSales] = useState<SaleDTO[]>([]);
@@ -75,10 +80,30 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
   const matches = products.filter((p) => !q || `${p.sku} ${p.name}`.toLowerCase().includes(q));
   const lines = Object.entries(cart).flatMap(([id, n]) => { const p = products.find((x) => x.id === id); return p ? [{ p, n }] : []; });
   const subtotal = lines.reduce((t, l) => t + l.p.price * l.n, 0);
-  const cut = canManage ? Math.min(Number(discount) || 0, subtotal) : 0;
+  const pct = canManage ? Math.round(Math.min(100, Math.max(0, Number(discount) || 0)) * 100) / 100 : 0;
+  const cut = Math.min(subtotal, Math.round((subtotal * pct) / 100)); // rumus sama dengan server
   const total = subtotal - cut;
   const change = (Number(paid) || 0) - total;
   const ready = lines.length > 0 && (method === "Tunai" ? change >= 0 : received);
+
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(PRESET_KEY) || "[]"); if (Array.isArray(v)) setCustomPct(v.filter((x) => typeof x === "number" && x > 0 && x <= 100)); } catch { /* abaikan */ }
+  }, []);
+  const quick = [...new Set([...PRESET_PCT, ...customPct])].sort((a, b) => a - b);
+  /** Batasi isian diskon: tidak negatif dan tidak lebih dari 100%. */
+  function changeDiscount(v: string) {
+    if (v === "") { setDiscount(""); return; }
+    const n = Number(v);
+    if (Number.isNaN(n)) return;
+    setDiscount(n > 100 ? "100" : n < 0 ? "0" : v);
+  }
+  function saveCustom(list: number[]) { setCustomPct(list); try { localStorage.setItem(PRESET_KEY, JSON.stringify(list)); } catch { /* abaikan */ } }
+  function addQuick() {
+    const n = Math.round(Number(newPct.replace(",", ".")) * 100) / 100;
+    if (!(n > 0) || n > 100) { onToast("Isi persen antara 0,01 sampai 100."); return; }
+    if (quick.includes(n)) { onToast(`Tombol ${pctText(n)}% sudah ada.`); return; }
+    saveCustom([...customPct, n]); setNewPct("");
+  }
 
   function setQty(p: ProductDTO, n: number) {
     if (n > free(p)) { onToast(`Stok ${p.name} tersedia hanya ${free(p)}.`); n = free(p); }
@@ -107,7 +132,7 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
     finally { setBusy(false); }
   }
   async function pay() {
-    const sale = await send("/api/pos", "POST", { clientRef: ref.current, method, discount: cut, paid: method === "Tunai" ? Number(paid) : total, items: lines.map((l) => ({ productId: l.p.id, quantity: l.n })) });
+    const sale = await send("/api/pos", "POST", { clientRef: ref.current, method, discountPercent: pct, paid: method === "Tunai" ? Number(paid) : total, items: lines.map((l) => ({ productId: l.p.id, quantity: l.n })) });
     if (!sale) return;
     setReceipt(sale); setCart({}); setPaid(""); setDiscount(""); setReceived(false); ref.current = newRef();
   }
@@ -188,7 +213,16 @@ export default function PosPanel({ products, canManage, onProducts, onToast }: {
           <div><strong>{p.name}</strong><small>{money(p.price * n)}</small></div>
           <div className="pos-qty"><button onClick={() => setQty(p, n - 1)} aria-label="Kurangi">−</button><input type="number" min="1" value={n} onChange={(e) => setQty(p, Math.max(1, Math.floor(Number(e.target.value)) || 1))} aria-label={`Jumlah ${p.name}`} /><button onClick={() => setQty(p, n + 1)} aria-label="Tambah">＋</button><button onClick={() => setQty(p, 0)} aria-label="Hapus">×</button></div>
         </div>)}
-        {canManage && <label className="pos-field">Diskon (Rp)<input className="pos-input" type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} /></label>}
+        {canManage && <div className="pos-field">
+          <label htmlFor="pos-diskon">Diskon (%)</label>
+          <div className="pos-pct"><input id="pos-diskon" className="pos-input" type="number" inputMode="decimal" min="0" max="100" step="any" placeholder="0" value={discount} onChange={(e) => changeDiscount(e.target.value)} /><span>%</span></div>
+          <div className="pos-chips" role="group" aria-label="Diskon cepat">
+            {quick.map((v) => <span key={v} className={`pos-chip ${pct === v ? "on" : ""}`}><button type="button" onClick={() => setDiscount(pct === v ? "" : String(v))} aria-pressed={pct === v}>{pctText(v)}%</button>{customPct.includes(v) && !PRESET_PCT.includes(v) && <button type="button" className="pos-chip-x" onClick={() => saveCustom(customPct.filter((x) => x !== v))} aria-label={`Hapus tombol ${pctText(v)}%`}>×</button>}</span>)}
+            {pct > 0 && <button type="button" className="pos-chip-clear" onClick={() => setDiscount("")}>Hapus diskon</button>}
+          </div>
+          <div className="pos-chip-add"><input className="pos-input" type="number" inputMode="decimal" min="0" max="100" step="any" placeholder="Tambah tombol, mis. 12,5" value={newPct} onChange={(e) => setNewPct(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addQuick(); }} aria-label="Persen untuk tombol cepat baru" /><button type="button" className="secondary-btn" onClick={addQuick}>＋ Tambah</button></div>
+          {cut > 0 && <div className="pos-disc-line"><span>Potongan {pctText(pct)}%</span><strong>−{money(cut)}</strong></div>}
+        </div>}
         <div className="pos-total"><span>Total</span><strong>{money(total)}</strong></div>
         <div className="seg">{(["Tunai", "Transfer", "QRIS"] as Method[]).map((m) => <button key={m} className={method === m ? "on" : ""} onClick={() => { setMethod(m); setReceived(false); }}>{m}</button>)}</div>
         {method === "Tunai" ? <>
